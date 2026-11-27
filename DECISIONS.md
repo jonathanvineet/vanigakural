@@ -12,3 +12,15 @@ One line each: date: decision (reason).
 - 2026-11-27: Role permissions: staff = stock_received/stock_shortage; production = material_used; owner = all; query/confirmation allowed for everyone (so anyone can ask "which orders are at risk?").
 - 2026-11-27: Fuzzy threshold 0.82, low-confidence threshold 0.6, TTS cap 35 words / 15s, all in `src/config.ts`.
 - 2026-11-27: Engine parameters (ORD-104 200 sheets / 4 days, ORD-107 100 sheets / 3 days) still to be tuned in M1 against the section 8 targets.
+- 2026-11-27: Started M1 without `ROUND2_BRIEF.md` at Vineet's request. Fit check still pending.
+- 2026-11-27: Engine tuned to hit section 8 targets: **Mon–Fri working week**, capacity 1 production-day/day, preemptive EDD, partial pro-rata progress, and on-hand/incoming material **reserved pro-rata by remaining need** (`plan.allocation = "pro_rata"`). With Mon–Sat or "all stock to the first order", a 3-day delay does not make ORD-104 late, and Option B has nothing to change.
+- 2026-11-27: Final parameters kept as suggested: ORD-104 200 sheets / 4 days, ORD-107 100 sheets / 3 days, PO-311 200 sheets due 30 Nov. Results: baseline both on time; after delay (PO to 3 Dec) shortfall 180, ORD-104 finishes 7 Dec (2 late), ORD-107 9 Dec (1 late); Option A (180 from Chennai Metal Mart, arrives 28 Nov) both on time; Option B (priority allocation, ORD-107 deferred) ORD-104 on time 4 Dec, ORD-107 moves to 9 Dec.
+- 2026-11-27: "Production impact" = first working day the line idles for lack of material (30 Nov) → **warning lead 4 days**, computed. The prompt's "8 days" text is not reproduced; the demo card must show the computed value.
+- 2026-11-27: Contract change (additive): `FactoryState.plan` (`allocation`, `deferred_order_ids`) so Option B can be approved and persisted. Needs [PERSON_2]'s ack.
+- 2026-11-27: Shortfall "in time" rule: an open PO counts as in time if it arrives on or before the material's first stall date in the simulation.
+- 2026-11-27: Supplier delay is applied without a yes/no (it is not a quantity), as section 6 step 2 specifies. Stock, shortage and usage always need a confirmation.
+- 2026-11-27: `stock_received` with a supplier reduces that supplier's matching open PO (no double counting). `stock_shortage` reduces the matching open PO, otherwise writes down on-hand stock.
+- 2026-11-27: "Friday" / "next Monday" resolve to the coming occurrence (Thu 26 Nov → Fri 27, Mon 30).
+- 2026-11-27: "N days late" never sets `date` (chrono would read it as "in N days").
+- 2026-11-27: Event verbs and stopwords are excluded from fuzzy name matching ("arrived" scored 0.79 against "rivet").
+- 2026-11-27: A new update while a readback is unanswered marks the old one `rejected`; it is never saved.

@@ -64,5 +64,6 @@ export function createSeed(): FactoryState {
         status: "open",
       },
     ],
+    plan: { allocation: "pro_rata", deferred_order_ids: [] },
   };
 }

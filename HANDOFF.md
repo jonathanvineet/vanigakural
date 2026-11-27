@@ -1,38 +1,50 @@
 # HANDOFF
 
-_Last updated: 27 Nov 2026, end of M0 (Claude Code session, Vineet)._
+_Last updated: 27 Nov 2026, end of M1 core (Claude Code session, Vineet). Nothing committed: Vineet commits and pushes._
 
 ## Current state
-M0 is done. **We are blocked on `ROUND2_BRIEF.md`**. It was missing, so per the build prompt nothing beyond M0 was built. The app runs and shows a placeholder page backed by mock engine output.
+M0 and the P1 half of M1 are done. Type something on `/dev` and it is extracted, read back, confirmed and saved, and the risk, recovery options and log update. All section 8 engine targets are reproduced and unit-tested. `ROUND2_BRIEF.md` is **still empty**, and M1 was started at Vineet's request without it.
 
 ## Done since last handoff
-- Next.js 15 (App Router) + TS + Tailwind 4 scaffold, vitest, `npm run typecheck` / `npm test`
-- Frozen contracts in `src/contracts/` (`event.ts`, `domain.ts`, `voice.ts`)
-- Seed (`src/data/seed.ts`), clock `now()` fixed to Thu 26 Nov 2026 IST (`src/data/clock.ts`), `Repository` interface, `src/config.ts`
-- Mocks: `createMockSelectors("baseline" | "after_delay" | "after_option_a")`, `useMockVoiceSession()`
-- `/api/wispr-token` (written, **untested**: no key), `/api/extract` (501 stub)
-- Docs skeletons
+- `src/engine/`: `simulate()` (Mon–Fri, EDD, pro-rata reservation), `applyEvent()`, `buildRecoveryScenarios()` (A: alt supplier, B: reschedule), `answerQuery()`
+- `src/nlu/`: English number words (0–1000 round-trip tested, "one fifty"), Jaro-Winkler fuzzy matching (threshold 0.82), date resolver (EN plus naalai/indru/kal by tense/parso, weekdays, chrono), local extractor, readback
+- `src/data/`: `MemoryRepository`, `LocalStorageRepository`, `AppStore` (the only writer; `commitConfirmed` is the sole state-changing path)
+- `src/voice/controller.ts`: VoiceSession state machine (confirm/reject/correct, role check, low confidence, offline extractor fallback, supplier delay → risk → "Want recovery options?" → read A/B → approve)
+- `src/voice/useVoiceSession.ts`: real `useVoiceSession()` (same shape as the mock, plus `awaiting` and `resubmitEdited`) and `useAppStore()` (selectors, approve/reject option, read options, reset, export)
+- `src/app/dev/page.tsx`: P1 dev harness, not the product UI
+- `src/mocks/selectors.ts` now returns real engine output for the 3 fixed scenarios
+- 79 unit tests passing; typecheck, lint and build clean
+
+## Key numbers (engine, 26 Nov)
+After the Kumar Traders 3-day delay: shortfall 180, ORD-104 finishes 7 Dec (2 days late), ORD-107 9 Dec (1 day late), line stalls 30 Nov, so the warning lead is **4 days** (not 8). Option A: both on time. Option B: ORD-104 on time (4 Dec), ORD-107 moves to 9 Dec.
 
 ## In progress (branch, files)
-Nothing. Everything is on `main`.
+Nothing in progress. All changes are uncommitted in the working tree on `main`.
 
 ## Next 3 tasks
-1. **Team:** paste the Round 2 brief into `ROUND2_BRIEF.md`, then rerun Claude to write the Fit check and continue with M1.
-2. **Vineet:** get the Wispr Flow API key from the organisers, put it in `.env.local`, run the M0 spike.
-3. **[PERSON_2]:** start the `src/ui/` screens against `src/mocks/` now. This doesn't depend on the brief unless the brief changes the product.
+1. **Vineet:** open `/dev` in Chrome and run the demo sentences by hand (the browser extension wasn't connected, so this hasn't been clicked through). Then commit.
+2. **Vineet:** get the Wispr key, run the M0 spike, then start M2 (`wav.ts`, Wispr client, token cache, fallback chain, wire `startTalking`/`stopTalking`).
+3. **[PERSON_2]:** build `src/ui/` on `useVoiceSession()` + `useAppStore()` (real), or on `createMockSelectors(scenario)` for fixed states. Read `controller.getSnapshot().awaiting` to know what a yes/no answers.
 
-## Known bugs
-- Mock dates in `src/mocks/selectors.ts` are placeholders, not engine-computed. With the suggested parameters (calendar days, partial pro-rata start), a 3-day PO delay may **not** make ORD-104 late. M1 must tune this (e.g. working days, a later start, or a smaller PO) and log the result.
+## Known bugs / limits
+- `startTalking()` only shows a notice (M2).
+- `/api/extract` is still a 501 stub, so the local extractor is used (M3).
+- Tamil/Hindi **number words** aren't in yet (M3). Digits work in Tanglish/Hinglish.
+- Future-dated "stock_received" ("naalai 50 sheets varum") updates the matching PO's date. With no supplier and more than one PO, it asks which supplier.
+- The demo copy "Warned 8 days" won't match: the engine computes 4. Use the computed value.
 
 ## Decisions needed from the other person
-- PO-311 quantity (provisionally 200 sheets).
-- Whether production days are working days (Mon–Sat) or calendar days.
+- Ack the additive contract change `FactoryState.plan` (see DECISIONS.md).
+- OK with a Mon–Fri week and pro-rata reservation? These are what make the demo targets hold.
 
 ## How to run and test right now
 ```bash
 npm install
-cp .env.example .env.local   # fill WISPR_API_KEY etc. when available
-npm run dev                  # http://localhost:3000
-npm run typecheck && npm test
+npm run dev                     # http://localhost:3000/dev  (typed slice)
+npm run typecheck && npm test   # 79 tests
 ```
-Mic and Wispr are not verified yet, because there is no key and no voice code.
+Try on `/dev` (Owner role):
+1. "Two hundred M6 rivets received from Kumar Traders", then "yes"
+2. "Aluminium sheets will arrive three days late", then "yes", then "option A"
+
+Then click Reset demo data.

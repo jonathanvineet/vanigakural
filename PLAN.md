@@ -30,11 +30,12 @@ Owner key: **A = Vineet (P1, core/data)**, **B = [PERSON_2] (P2, UI/demo/docs)**
 - [ ] A+B: Add `ROUND2_BRIEF.md`, then write the Fit check above
 
 ## M1, vertical slice (A ~4h, B parallel on UI)
-- [ ] A: localStorage `Repository` + reset
-- [ ] A: Engine: stock, EDD scheduling, shortfall, risk, recovery (pure, tested). Tune params to section 8 targets, log in DECISIONS
-- [ ] A: Local extractor (regex, number words EN, fuzzy match) + role permissions
-- [ ] A: Typed sentence → extract → confirm → save → dashboard updates
-- [ ] B: Dashboard, order cards, recovery card, confirmation card, role switcher, event log view, labels (against mocks)
+- [x] A: localStorage + in-memory `Repository`, reset, JSON export
+- [x] A: Engine: stock, EDD scheduling, shortfall, risk, recovery (pure, tested). Section 8 targets reproduced (see DECISIONS)
+- [x] A: Local extractor (regex, EN number words, fuzzy match, Tamil/Hindi date words) + role permissions
+- [x] A: Typed sentence → extract → confirm → save → state updates (`VoiceController`, real `useVoiceSession()`, `useAppStore()`, `/dev` harness)
+- [ ] A: Manual check of `/dev` in a real browser (Chrome extension was not connected this session)
+- [ ] B: Dashboard, order cards, recovery card, confirmation card, role switcher, event log view, labels
 
 ## M2, voice in/out (A ~4h, B ~3h)
 - [ ] A: `wav.ts` (16 kHz mono PCM WAV + tests), level meter, Wispr client + token cache + 401 retry, warm-up

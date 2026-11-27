@@ -42,11 +42,20 @@ export interface PurchaseOrder {
   status: "open" | "received" | "cancelled";
 }
 
+/** How on-hand/incoming material is reserved across orders. Changed only by an approved recovery option. */
+export interface ProductionPlan {
+  /** pro_rata: each order reserves a share proportional to its need. priority: fill orders in sequence order. */
+  allocation: "pro_rata" | "priority";
+  /** Orders moved to the back of the line (rescheduled). */
+  deferred_order_ids: OrderId[];
+}
+
 export interface FactoryState {
   materials: Material[];
   orders: Order[];
   suppliers: Supplier[];
   purchase_orders: PurchaseOrder[];
+  plan: ProductionPlan;
 }
 
 export type OrderStatus = "on_track" | "at_risk";
