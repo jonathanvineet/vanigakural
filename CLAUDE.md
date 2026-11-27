@@ -11,5 +11,6 @@
 - Never label typed, fallback or scripted text as Wispr.
 - All relative dates go through `now()` in `src/data/clock.ts`.
 - Every figure shown is labelled illustrative demo data. No WhatsApp, payments, supplier APIs or real auth.
-- After each milestone: `npm run typecheck && npm test`, run the app, commit, and update `HANDOFF.md` + the `PLAN.md` checkboxes.
+- After each milestone: `npm run typecheck && npm test`, run the app, and update `HANDOFF.md` + the `PLAN.md` checkboxes.
+- **Never run `git commit` or `git push`.** The humans do all committing and pushing. Leave changes in the working tree.
 - Be honest in docs: say what is mocked, untested or illustrative.
