@@ -2,22 +2,23 @@
 // IDLE → LISTENING → TRANSCRIBING → EXTRACTING → CONFIRMING → SAVED | REJECTED | ERROR
 // Rule: stock/usage quantities are applied ONLY via confirm() (or a spoken "yes"/correction).
 import type {
-  ExtractedEvent, LoggedEvent, PendingEvent, Role, SttEngine, Transcript, VoiceError, VoiceState,
+  ExtractedEvent, FactoryState, LoggedEvent, PendingEvent, Role, SttEngine, Transcript, VoiceError, VoiceState,
 } from "@/contracts";
 import { ROLE_DENIED_MESSAGE, ROLE_PERMISSIONS } from "@/contracts";
 import { CONFIG } from "@/config";
 import type { AppStore } from "@/data/store";
 import { newId } from "@/data/store";
 import { todayIso } from "@/data/clock";
-import { extractLocal, STOCK_QUESTION } from "@/nlu/extractLocal";
+import { extractLocal, NON_KG_WEIGHT, STOCK_QUESTION } from "@/nlu/extractLocal";
+import { factoryDictionary } from "@/nlu/catalog";
 import { findNumbers, numberToWords, tokenize } from "@/nlu/numbers";
 import type { ReplyLanguage } from "./languages";
 import { localDate, localizedOptions, localizedReadback, localizedRisk, materialName, phrase, supplierName } from "./replies";
 import { matchingPos, ApplyError, spokenDate } from "@/engine";
 import { answerQuery } from "@/engine/answers";
 
-export type Extractor = (text: string) => Promise<{ event: ExtractedEvent; extractor: LoggedEvent["extractor"] }>;
-export const localExtractor: Extractor = async (text) => ({ event: extractLocal(text), extractor: "local" });
+export type Extractor = (text: string, state?: FactoryState) => Promise<{ event: ExtractedEvent; extractor: LoggedEvent["extractor"] }>;
+export const localExtractor: Extractor = async (text, state) => ({ event: extractLocal(text, todayIso(), state), extractor: "local" });
 
 export interface TranscriptMeta {
   engine: SttEngine;
@@ -62,6 +63,7 @@ export class VoiceController {
 
   subscribe = (fn: () => void) => { this.listeners.add(fn); return () => { this.listeners.delete(fn); }; };
   getSnapshot = () => this.snap;
+  speechDictionary = () => factoryDictionary(this.store.state);
   private set(p: Partial<ControllerSnapshot>) { this.snap = { ...this.snap, ...p }; this.listeners.forEach((l) => l()); }
 
   setRole(role: Role) {
@@ -114,11 +116,12 @@ export class VoiceController {
     this.set({ transcript, state: "EXTRACTING", error: null, unsentInput: text });
 
     let event: ExtractedEvent, extractor: LoggedEvent["extractor"];
+    const factory = this.store.state;
     try {
-      ({ event, extractor } = await (meta.engine === "scripted" ? localExtractor : this.extract)(text));
+      ({ event, extractor } = await (meta.engine === "scripted" ? localExtractor : this.extract)(text, factory));
     } catch {
       // Extraction failed: fall back to the local extractor; never lose input.
-      ({ event, extractor } = await localExtractor(text));
+      ({ event, extractor } = await localExtractor(text, factory));
       if (request !== this.revision) return;
       this.set({ notice: "Online extraction failed, used offline extractor." });
     }
@@ -179,13 +182,25 @@ export class VoiceController {
       return this.fail("role_denied", ROLE_DENIED_MESSAGE, false);
     }
 
-    // 3. Low confidence / garbled.
+    // 3. Reject unconverted weight units before showing a stock confirmation.
+    const inventoryMaterial = factory.materials.find((item) => item.id === event.material);
+    if ((event.material && !inventoryMaterial) || (event.supplier && !factory.suppliers.some((item) => item.id === event.supplier)) ||
+      (event.order_id && !factory.orders.some((item) => item.id === event.order_id))) {
+      this.logAux(log, "rejected");
+      return this.fail("low_confidence", "That material, supplier or order is outside this workspace.", true);
+    }
+    if (STOCK.has(event.event_type) && inventoryMaterial?.unit === "kg" &&
+      (NON_KG_WEIGHT.test(text.toLowerCase()) || event.unit !== "kg")) {
+      this.logAux(log, "rejected");
+      return this.fail("low_confidence", this.say("Please give the quantity in kilograms.", "அளவைக் கிலோகிராமில் சொல்லவும்.", "कृपया मात्रा किलोग्राम में बताएँ।"), true);
+    }
+    // 4. Low confidence / garbled.
     if (event.event_type === "unknown" || event.event_type === "confirmation" || event.confidence < CONFIG.lowConfidenceThreshold) {
       this.logAux(log, "rejected");
       return this.fail("low_confidence", this.unclearReply(), true);
     }
 
-    // 4. Route.
+    // 5. Route.
     const state = this.store.state;
     if (event.event_type === "query") {
       this.logAux(log, "not_required");
@@ -195,10 +210,11 @@ export class VoiceController {
       if (mat && STOCK_QUESTION.test(text.toLowerCase()) && !/risk|late|ஆபத்த|தாமத|जोखिम|खतरे/.test(text)) {
         const name = materialName(lang, state, mat.id);
         const count = mat.on_hand;
+        const unit = mat.unit === "kg" ? this.say(" kilograms of", " கிலோ", " किलो") : "";
         return this.done("SAVED", this.say(
-          `We have ${numberToWords(count)} ${name} on hand.`,
-          `கையிருப்பில் ${count} ${name} உள்ளன.`,
-          `स्टॉक में ${count} ${name} हैं।`,
+          `We have ${numberToWords(count)}${unit} ${name} on hand.`,
+          `கையிருப்பில் ${count}${unit} ${name} உள்ளன.`,
+          `स्टॉक में ${count}${unit} ${name} हैं।`,
         ));
       }
       return this.done("SAVED", lang === "en" ? answerQuery(text, state, this.store.risk()) : this.riskReply());
@@ -240,7 +256,7 @@ export class VoiceController {
     }
 
     if (STOCK.has(event.event_type)) {
-      if (event.quantity == null || !event.material) {
+      if (event.quantity == null || !inventoryMaterial) {
         this.logAux(log, "rejected");
         return this.fail("low_confidence", "Please repeat the material name and quantity.", true);
       }
@@ -286,10 +302,11 @@ export class VoiceController {
     const riskNote = risk.at_risk_order_ids.length ? ` ${this.riskReply()}` : "";
     const saved = this.say("Saved.", "சேமிக்கப்பட்டது.", "सहेज दिया।");
     const name = mat && materialName(this.snap.replyLanguage, this.store.state, mat.id);
+    const unit = mat?.unit === "kg" ? this.say(" kilograms", " கிலோ", " किलो") : "";
     const reply = isFuture || !mat ? saved : saved + this.say(
-      ` ${mat.name} stock is now ${numberToWords(mat.on_hand)}.`,
-      ` இப்போது கையிருப்பில் ${mat.on_hand} ${name} உள்ளன.`,
-      ` अब स्टॉक में ${mat.on_hand} ${name} हैं।`,
+      ` ${mat.name} stock is now ${numberToWords(mat.on_hand)}${unit}.`,
+      ` இப்போது கையிருப்பில் ${mat.on_hand}${unit} ${name} உள்ளன.`,
+      ` अब स्टॉक में ${mat.on_hand}${unit} ${name} हैं।`,
     );
     this.set({ pending: null });
     this.done("SAVED", reply + riskNote);

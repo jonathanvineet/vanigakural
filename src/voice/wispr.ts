@@ -20,7 +20,8 @@ async function token(signal: AbortSignal) {
   return cached.value;
 }
 
-export async function transcribeWispr(audio: string, signal: AbortSignal, language: InputLanguage | RecognitionSettings = "en") {
+export async function transcribeWispr(audio: string, signal: AbortSignal, language: InputLanguage | RecognitionSettings = "en",
+  dictionary = DICTIONARY_CONTEXT) {
   const mode = recognitionMode(typeof language === "string" ? { mode: language } : language);
   const started = performance.now();
   const send = async () => fetch("https://platform-api.wisprflow.ai/api/v1/dash/client_api", {
@@ -28,7 +29,7 @@ export async function transcribeWispr(audio: string, signal: AbortSignal, langua
     headers: { Authorization: `Bearer ${await token(signal)}`, "Content-Type": "application/json" },
     body: JSON.stringify({
       audio, language: mode.hints,
-      context: { app: { name: "SUPPLYGUARD", type: "ai" }, dictionary_context: DICTIONARY_CONTEXT },
+      context: { app: { name: "SUPPLYGUARD", type: "ai" }, dictionary_context: dictionary },
     }),
   });
   let response = await send();

@@ -1,8 +1,9 @@
 import { ExtractedEventSchema } from "@/contracts";
 import { localExtractor, type Extractor } from "./controller";
 
-export const extractWithFallback: Extractor = async (text) => {
-  const local = await localExtractor(text);
+export const extractWithFallback: Extractor = async (text, state) => {
+  const local = await localExtractor(text, state);
+  if (state?.materials.some((material) => material.id.startsWith("mock_"))) return local;
   // Keep confirmation and the supported offline vocabulary deterministic.
   if (local.event.confidence >= 0.9 || local.event.event_type === "confirmation" ||
       (local.event.event_type === "unknown" && local.event.quantity != null)) return local;

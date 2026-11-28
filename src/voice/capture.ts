@@ -183,7 +183,8 @@ export class VoiceCapture {
 
   private async send(work: AbortController) {
     if (!this.lastAudio) return;
-    const result = await transcribeWispr(this.lastAudio, AbortSignal.any([work.signal, AbortSignal.timeout(15_000)]), this.recordedLanguage);
+    const result = await transcribeWispr(this.lastAudio, AbortSignal.any([work.signal, AbortSignal.timeout(15_000)]),
+      this.recordedLanguage, this.controller.speechDictionary());
     if (work.signal.aborted) return;
     this.lastAudio = null;
     this.controller.setNotice(null);

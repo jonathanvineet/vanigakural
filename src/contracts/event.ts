@@ -10,17 +10,17 @@ export const EVENT_TYPES = [
   "confirmation",
   "unknown",
 ] as const;
-export const MATERIAL_IDS = ["aluminium_sheet", "m6_rivet"] as const;
-export const SUPPLIER_IDS = ["kumar_traders", "chennai_metal_mart"] as const;
-export const ORDER_IDS = ["ORD-104", "ORD-107"] as const;
-export const UNITS = ["units", "sheets"] as const;
+export const MATERIAL_IDS = ["aluminium_sheet", "m6_rivet", "cement", "manufactured_sand", "coarse_aggregate", "rebar"] as const;
+export const SUPPLIER_IDS = ["kumar_traders", "chennai_metal_mart", "bay_cement", "delta_build", "ridge_aggregates", "span_steel"] as const;
+export const ORDER_IDS = ["ORD-104", "ORD-107", "ORD-241", "ORD-242", "ORD-243"] as const;
+export const UNITS = ["units", "sheets", "kg"] as const;
 export const LANGUAGES = ["en", "ta", "hi", "mixed"] as const;
 export const CONFIRMATIONS = ["yes", "no", "correction"] as const;
 
 export type EventType = (typeof EVENT_TYPES)[number];
-export type MaterialId = (typeof MATERIAL_IDS)[number];
-export type SupplierId = (typeof SUPPLIER_IDS)[number];
-export type OrderId = (typeof ORDER_IDS)[number];
+export type MaterialId = (typeof MATERIAL_IDS)[number] | `mock_${string}`;
+export type SupplierId = (typeof SUPPLIER_IDS)[number] | `mock_${string}`;
+export type OrderId = (typeof ORDER_IDS)[number] | `ORD-${number}`;
 export type Unit = (typeof UNITS)[number];
 export type Language = (typeof LANGUAGES)[number];
 export type ConfirmationValue = (typeof CONFIRMATIONS)[number];
@@ -32,11 +32,11 @@ export type IsoDate = z.infer<typeof IsoDate>;
 /** What the extractor (LLM or local) returns. It never contains computed risk. */
 export const ExtractedEventSchema = z.object({
   event_type: z.enum(EVENT_TYPES),
-  material: z.enum(MATERIAL_IDS).nullable(),
+  material: z.union([z.enum(MATERIAL_IDS), z.string().regex(/^mock_[a-z0-9_]+$/).max(64).transform((value) => value as MaterialId)]).nullable(),
   quantity: z.number().nonnegative().nullable(),
   unit: z.enum(UNITS).nullable(),
-  supplier: z.enum(SUPPLIER_IDS).nullable(),
-  order_id: z.enum(ORDER_IDS).nullable(),
+  supplier: z.union([z.enum(SUPPLIER_IDS), z.string().regex(/^mock_[a-z0-9_]+$/).max(64).transform((value) => value as SupplierId)]).nullable(),
+  order_id: z.string().regex(/^ORD-\d{3}$/).transform((value) => value as OrderId).nullable(),
   date: IsoDate.nullable(),
   delay_days: z.number().int().nullable(),
   confirmation: z.enum(CONFIRMATIONS).nullable(),

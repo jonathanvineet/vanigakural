@@ -8,6 +8,7 @@ import { VoiceController, type TranscriptMeta } from "./controller";
 import { VoiceCapture } from "./capture";
 import { extractWithFallback } from "./extractor";
 import type { RecognitionSettings, ReplyLanguage } from "./languages";
+import type { Blueprint } from "@/data/onboarding/workspace";
 
 let singleton: { store: AppStore; controller: VoiceController; capture: VoiceCapture } | null = null;
 /** One store + controller per browser tab. */
@@ -53,9 +54,24 @@ export function useVoiceSession(initialRole?: Role, recognition?: RecognitionSet
 export function useAppStore() {
   const { store, controller, capture } = getApp();
   useSyncExternalStore(store.subscribe, store.getVersion, store.getVersion);
+  const factory = store.state;
+  const changeWorkspace = (change: () => void) => {
+    const session = controller.getSnapshot();
+    if (session.pending || ["LISTENING", "TRANSCRIBING", "EXTRACTING"].includes(session.state)) {
+      throw new Error("Finish or discard the current update before changing workspaces.");
+    }
+    change();
+    capture.cancel();
+    controller.reset();
+  };
   return {
     selectors: store.selectors,
     decisions: store.decisions(),
+    purchaseOrders: factory.purchase_orders,
+    suppliers: factory.suppliers,
+    workspaces: store.workspaces(),
+    createWorkspace: (name: string, blueprint: Blueprint) => changeWorkspace(() => store.createWorkspace(name, blueprint)),
+    switchWorkspace: (id: string) => changeWorkspace(() => store.switchWorkspace(id)),
     approveOption: (id: "A" | "B") => controller.approveOption(id),
     rejectOption: (id: "A" | "B") => controller.rejectOption(id),
     readOptions: () => controller.readOptions(),

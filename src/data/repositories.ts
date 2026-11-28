@@ -2,11 +2,19 @@
 import type { Decision, FactoryState, LoggedEvent } from "@/contracts";
 import type { Repository } from "./repository";
 import { createSeed } from "./seed";
+import { createPrecastSeed } from "./precast/seed";
+import { createWorkspaceSeed, DEFAULT_WORKSPACE, workspaceSchema, type Workspace } from "./onboarding/workspace";
+import { z } from "zod";
 
 interface Snapshot { version: 1; state: FactoryState; events: LoggedEvent[]; decisions: Decision[] }
-const fresh = (): Snapshot => ({ version: 1, state: createSeed(), events: [], decisions: [] });
+const fresh = (seed: () => FactoryState): Snapshot => ({ version: 1, state: seed(), events: [], decisions: [] });
+const indexSchema = z.object({ active: z.string(), entries: z.array(workspaceSchema).max(20) });
+type WorkspaceIndex = z.infer<typeof indexSchema>;
+const defaultIndex = (): WorkspaceIndex => ({ active: DEFAULT_WORKSPACE.id, entries: [] });
 
 abstract class BaseRepository implements Repository {
+  protected index = defaultIndex();
+  constructor(protected seed: () => FactoryState) {}
   protected abstract load(): Snapshot;
   protected abstract store(s: Snapshot): void;
   private mutate(fn: (s: Snapshot) => void) { const s = this.load(); fn(s); this.store(s); }
@@ -20,39 +28,81 @@ abstract class BaseRepository implements Repository {
   }
   getDecisions() { return this.load().decisions; }
   appendDecision(d: Decision) { this.mutate((s) => { s.decisions.push(d); }); }
-  reset() { this.store(fresh()); }
+  protected saveIndex() {}
+  protected initialSnapshot() {
+    const workspace = this.index.entries.find((entry) => entry.id === this.index.active);
+    return fresh(workspace ? () => createWorkspaceSeed(workspace.blueprint) : this.seed);
+  }
+  workspaces() { return { active: this.index.active, entries: [DEFAULT_WORKSPACE, ...this.index.entries.map(({ id, name }) => ({ id, name }))] }; }
+  createWorkspace(workspace: Workspace) {
+    const entry = workspaceSchema.parse(workspace);
+    if (this.index.entries.length >= 20) throw new Error("This browser already has 20 mock workspaces.");
+    if (this.index.entries.some((saved) => saved.id === entry.id)) throw new Error("That workspace already exists.");
+    createWorkspaceSeed(entry.blueprint);
+    this.index = { active: entry.id, entries: [...this.index.entries, entry] };
+    this.saveIndex();
+  }
+  switchWorkspace(id: string) {
+    if (id !== DEFAULT_WORKSPACE.id && !this.index.entries.some((entry) => entry.id === id)) throw new Error("Workspace not found.");
+    this.index = { ...this.index, active: id };
+    this.saveIndex();
+  }
+  reset() { this.store(this.initialSnapshot()); }
   exportJson() {
     const s = this.load();
-    return JSON.stringify({ note: "Illustrative demo data", exported_state: s.state, events: s.events, decisions: s.decisions }, null, 2);
+    return JSON.stringify({ note: "Illustrative demo data", workspace: this.workspaces().entries.find((entry) => entry.id === this.index.active)?.name,
+      exported_state: s.state, events: s.events, decisions: s.decisions }, null, 2);
   }
 }
 
 export class MemoryRepository extends BaseRepository {
-  private snap = fresh();
-  protected load() { return structuredClone(this.snap); }
-  protected store(s: Snapshot) { this.snap = structuredClone(s); }
+  private snapshots = new Map<string, Snapshot>();
+  constructor(seed: () => FactoryState = createSeed) { super(seed); }
+  protected load() { return structuredClone(this.snapshots.get(this.index.active) ?? this.initialSnapshot()); }
+  protected store(s: Snapshot) { this.snapshots.set(this.index.active, structuredClone(s)); }
 }
 
-const KEY = "supplyguard.v1";
+const KEY = "supplyguard.precast.v1";
+const INDEX_KEY = "supplyguard.workspaces.v1";
 export class LocalStorageRepository extends BaseRepository {
-  private cache: Snapshot | null = null;
-  protected load(): Snapshot {
-    if (!this.cache) {
-      try {
-        const raw = window.localStorage.getItem(KEY);
-        const parsed = raw ? (JSON.parse(raw) as Snapshot) : null;
-        this.cache = parsed?.version === 1 && parsed.state?.plan ? parsed : fresh();
-      } catch {
-        this.cache = fresh();
+  constructor(private storage: Pick<Storage, "getItem" | "setItem"> = window.localStorage) {
+    super(createPrecastSeed);
+    try {
+      const result = indexSchema.safeParse(JSON.parse(this.storage.getItem(INDEX_KEY) ?? "null"));
+      if (result.success) {
+        this.index = result.data;
+        if (!this.workspaces().entries.some((entry) => entry.id === this.index.active)) this.index.active = DEFAULT_WORKSPACE.id;
       }
+    } catch { /* Start with the bundled workspace. */ }
+  }
+  private cache = new Map<string, Snapshot>();
+  private key() { return this.index.active === DEFAULT_WORKSPACE.id ? KEY : `supplyguard.state.${this.index.active}`; }
+  protected saveIndex() {
+    try { this.storage.setItem(INDEX_KEY, JSON.stringify(this.index)); } catch { /* Keep in memory. */ }
+  }
+  protected load(): Snapshot {
+    const key = this.key();
+    let snapshot = this.cache.get(key);
+    if (!snapshot) {
+      try {
+        const raw = this.storage.getItem(key);
+        const parsed = raw ? (JSON.parse(raw) as Snapshot) : null;
+        snapshot = parsed?.version === 1 && parsed.state?.plan ? parsed : this.initialSnapshot();
+      } catch {
+        snapshot = this.initialSnapshot();
+      }
+      this.cache.set(key, snapshot);
     }
-    return structuredClone(this.cache);
+    return structuredClone(snapshot);
   }
   protected store(s: Snapshot) {
-    this.cache = structuredClone(s);
-    try { window.localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* storage full/blocked: keep in memory */ }
+    const key = this.key();
+    this.cache.set(key, structuredClone(s));
+    try { this.storage.setItem(key, JSON.stringify(s)); } catch { /* storage full/blocked: keep in memory */ }
   }
 }
 
-export const createRepository = (): Repository =>
-  typeof window !== "undefined" && "localStorage" in window ? new LocalStorageRepository() : new MemoryRepository();
+export function createRepository(): Repository {
+  try { if (typeof window !== "undefined") return new LocalStorageRepository(); } catch { /* Storage unavailable. */ }
+  return new MemoryRepository(createPrecastSeed);
+}
