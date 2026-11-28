@@ -14,12 +14,25 @@ const LOCAL: Record<string, number> = {
   "pachaas": 50, "pachas": 50, "पचास": 50, "sau": 100, "सौ": 100,
   "irupathu": 20, "irubathu": 20, "இருபது": 20, "nooru": 100, "நூறு": 100,
   "aimbathu": 50, "ஐம்பது": 50,
+  "ஒன்று": 1, "ஒரு": 1, "இரண்டு": 2, "இரு": 2, "மூன்று": 3, "நான்கு": 4, "ஐந்து": 5,
+  "ஆறு": 6, "ஏழு": 7, "எட்டு": 8, "ஒன்பது": 9, "பத்து": 10, "பதினைந்து": 15,
+  "முப்பது": 30, "நாற்பது": 40, "இருநூறு": 200, "முந்நூறு": 300, "ஐந்நூறு": 500,
+  "இரண்டு நூறு": 200, "மூன்று நூறு": 300, "ஐந்து நூறு": 500,
+  "एक": 1, "दो": 2, "तीन": 3, "चार": 4, "पाँच": 5, "पांच": 5, "छह": 6,
+  "सात": 7, "आठ": 8, "नौ": 9, "दस": 10, "पंद्रह": 15, "बीस": 20, "तीस": 30, "चालीस": 40,
+  "पांच सौ": 500, "पाँच सौ": 500, "paanch sau": 500,
+  "oru": 1, "rendu": 2, "moondru": 3, "naalu": 4, "anju": 5, "moonru": 3,
+  "ek": 1, "teen": 3, "chaar": 4, "paanch": 5, "pandrah": 15, "bees": 20,
 };
 
 export interface NumberSpan { value: number; start: number; end: number } // token indices [start, end)
 
+export const normalizeDigits = (text: string) => text.normalize("NFC")
+  .replace(/[०-९௦-௯]/g, (digit) => String(digit.charCodeAt(0) - (digit >= "௦" ? 0x0be6 : 0x0966)));
+
 export const tokenize = (text: string): string[] =>
-  text.toLowerCase().replace(/(\d),(\d)/g, "$1$2").match(/[\p{L}\p{M}\p{N}]+(?:-[\p{L}\p{M}\p{N}]+)*|\d+/gu) ?? [];
+  normalizeDigits(text).toLowerCase().replace(/(\d),(?=\d{2,3}(?:\D|$))/g, "$1")
+    .match(/[\p{L}\p{M}\p{N}]+(?:-[\p{L}\p{M}\p{N}]+)*|\d+/gu) ?? [];
 
 /** Find every number (digits or words) in a token list. "one fifty" = 150, "a hundred" = 100. */
 export function findNumbers(tokens: string[]): NumberSpan[] {

@@ -1,10 +1,10 @@
 // Deterministic local extractor: regex + number words + fuzzy match. Works offline.
 // Used when the LLM/network fails and for the scripted demo. Never computes risk.
 import type { ExtractedEvent, EventType, Language, OrderId } from "@/contracts";
-import { findNumbers, tokenize, type NumberSpan } from "./numbers";
+import { findNumbers, normalizeDigits, tokenize, type NumberSpan } from "./numbers";
 import { bestMatch, isConfident } from "./fuzzy";
 import { MATERIAL_CATALOG, ORDER_CATALOG, SUPPLIER_CATALOG } from "./catalog";
-import { resolveDate } from "./dates";
+import { isMonthToken, resolveDate } from "./dates";
 import { todayIso } from "@/data/clock";
 import { createSeed } from "@/data/seed";
 
@@ -12,16 +12,19 @@ const YES = new Set(["yes", "yeah", "yep", "yup", "ok", "okay", "haan", "han", "
 const NO = new Set(["no", "nope", "nahi", "nahin", "na", "illa", "illai", "vendam", "venam", "cancel", "wrong", "இல்லை", "வேண்டாம்", "नहीं"]);
 
 const KW: Record<Exclude<EventType, "confirmation" | "unknown">, RegExp> = {
-  supplier_delay: /\b(late|delay|delayed|behind|der|deri|thamadham|postpone|postponed)\b|தாமதம்|देर/,
+  supplier_delay: /\b(late|delay|delayed|behind|der|deri|thamadham|thaamatham|postpone|postponed)\b|தாமத|देर|देरी/,
   stock_shortage: /\b(missing|short|shortage|less|kam|kami|kammi|kuraivu|kuraiva)\b|குறைவு|कम/,
-  material_used: /\b(used|use|consumed|utilised|utilized|istemal|lagaya|lagaye|payanpaduthinom)\b|इस्तेमाल/,
-  stock_received: /\b(received|receive|arrived|arrive|came|come|got|delivered|delivery|aaya|aaye|aayi|aayenge|aayega|aa|varum|vandhuchu|vanthuchu|vanthathu|vandhathu)\b|வரும்|வந்தது|வந்துச்சு|आया|आए|आएंगे/,
+  material_used: /\b(used|use|consumed|utilised|utilized|istemal|lagaya|lagaye|payanpaduthinom)\b|இ?பயன்படுத்தி|इस्तेमाल|उपयोग/,
+  stock_received: /\b(received|receive|arrived|arrive|came|come|got|delivered|delivery|aaya|aaye|aayi|aayenge|aayega|aa|varum|vandhuchu|vanthuchu|vanthathu|vandhathu)\b|வரும்|வந்தது|வந்தன|வந்துச்சு|கிடைத்த|आया|आई|आए|आएँगे|आएगा|आएँगी|आएंगी|मिले|मिली/,
   query: /^(which|what|how|when|is|are|do|does|kitna|kitne|kaun|enna|evlo|evvalavu|yenna)\b|\?$/,
 };
 
 const STOPWORDS = new Set(["the", "from", "for", "and", "only", "will", "be", "is", "are", "of", "to", "by", "we", "our", "this", "that", "with", "in", "on", "at", "it", "days", "day", "week"]);
 
 const STOCK_EVENTS: EventType[] = ["stock_received", "stock_shortage", "material_used"];
+export const STOCK_QUESTION = /\b(how much|how many|kitna|kitne|evlo|evvalavu)\b|எத்தனை|எவ்வளவு|कितने|कितनी|कितना/;
+const RISK_QUESTION = /(?:ஆர்டர்|ஆணை).*(?:ஆபத்த|தாமத)|(?:ऑर्डर|आदेश).*(?:जोखिम|खतरे)|\b(which|what).*(risk|late)\b/;
+const DAY = /^(days?|நாள்|நாட்கள்|naal|naatkal|din|दिन|दिनों)$/;
 
 export function detectLanguage(text: string, tokens: string[]): Language {
   const ta = /[஀-௿]/.test(text), hi = /[ऀ-ॿ]/.test(text), latin = /[a-z]/i.test(text);
@@ -40,13 +43,21 @@ function findOrderId(text: string): OrderId | null {
 
 function classify(text: string, tokens: string[]): { type: EventType; confirmation: ExtractedEvent["confirmation"] } {
   const first = tokens[0];
-  const short = tokens.length <= 5;
   if (first && NO.has(first)) {
-    const hasNumber = findNumbers(tokens.slice(1)).length > 0;
-    if (hasNumber) return { type: "confirmation", confirmation: "correction" };
-    if (short) return { type: "confirmation", confirmation: "no" };
+    const correction = findNumbers(tokens.slice(1));
+    if (correction.length === 1 && correction[0].start === 0 && correction[0].end === tokens.length - 1) {
+      return { type: "confirmation", confirmation: "correction" };
+    }
+    if (tokens.length === 1 || ["no thanks", "nahi ji", "नहीं जी"].includes(tokens.join(" "))) return { type: "confirmation", confirmation: "no" };
+    return { type: "unknown", confirmation: null };
   }
-  if (first && YES.has(first) && short) return { type: "confirmation", confirmation: "yes" };
+  if (first && YES.has(first)) {
+    if (tokens.length === 1 || ["yes save", "yes please", "haan ji", "हाँ जी", "हाँ सहेजें", "ஆம் சேமி"].includes(tokens.join(" "))) {
+      return { type: "confirmation", confirmation: "yes" };
+    }
+    return { type: "unknown", confirmation: null };
+  }
+  if (STOCK_QUESTION.test(text) || RISK_QUESTION.test(text)) return { type: "query", confirmation: null };
   if (/^(which|what|how|when|is|are|do|does|kitna|kitne|kaun|enna|evlo|evvalavu|yenna)\b/.test(text) &&
       !/^(do sau)\b/.test(text)) return { type: "query", confirmation: null };
   for (const type of ["supplier_delay", "stock_shortage", "material_used", "stock_received", "query"] as const) {
@@ -56,7 +67,7 @@ function classify(text: string, tokens: string[]): { type: EventType; confirmati
 }
 
 export function extractLocal(text: string, today = todayIso()): ExtractedEvent {
-  const raw = text.trim();
+  const raw = normalizeDigits(text.trim()).replace(/(?:எம்|एम|\bm)\s+6\b/gi, (id) => id.replace(/\s+/g, ""));
   const lower = raw.toLowerCase();
   const tokens = tokenize(raw);
   const needs: string[] = [];
@@ -72,9 +83,10 @@ export function extractLocal(text: string, today = todayIso()): ExtractedEvent {
 
   // "three days late" / "late by 3 days" → delay_days, removed from quantity candidates
   let delay_days: number | null = null;
-  const daySpan = spans.find((s) => /^days?$/.test(tokens[s.end] ?? ""));
+  const daySpan = spans.find((s) => DAY.test(tokens[s.end] ?? ""));
   if (daySpan) delay_days = daySpan.value;
-  const qtySpans = spans.filter((s) => s !== daySpan);
+  const qtySpans = spans.filter((s) => s !== daySpan &&
+    !isMonthToken(tokens[s.start - 1]) && !isMonthToken(tokens[s.end]));
 
   let quantity: number | null = null;
   if (type === "stock_shortage") {
@@ -83,8 +95,8 @@ export function extractLocal(text: string, today = todayIso()): ExtractedEvent {
     quantity = (before ?? qtySpans[qtySpans.length - 1])?.value ?? null;
   } else if (type === "confirmation" && confirmation === "correction") {
     quantity = qtySpans[0]?.value ?? null;
-  } else {
-    quantity = qtySpans[0]?.value ?? null;
+  } else if (qtySpans.length === 1) {
+    quantity = qtySpans[0].value;
   }
 
   // Event verbs and stopwords never count as names ("arrived" ≈ "rivet" otherwise).
@@ -130,7 +142,7 @@ export function extractLocal(text: string, today = todayIso()): ExtractedEvent {
     date: type === "query" || type === "confirmation" ? null : date,
     delay_days: type === "supplier_delay" ? delay_days : null,
     confirmation,
-    language_detected: detectLanguage(raw, tokens),
+    language_detected: detectLanguage(text, tokens),
     confidence,
     needs_clarification: [...new Set(needs)],
   };

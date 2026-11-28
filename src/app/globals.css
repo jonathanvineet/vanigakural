@@ -38,6 +38,9 @@ body { background: var(--paper); color: var(--ink); font-family: "Segoe UI", sys
 .sg-shortfall { border-top: 1px solid #c18a6d; margin-top: 1rem; padding-top: .75rem; }
 .sg-entry { border: 1px solid var(--line); background: white; }
 .sg-actions { display: flex; gap: .5rem; flex-wrap: wrap; }
+.sg-languages { display: flex; flex-wrap: wrap; gap: .65rem; margin-bottom: .85rem; }
+.sg-languages label { display: grid; gap: .25rem; flex: 1 1 9rem; min-width: 0; font-weight: 620; }
+.sg-languages select { width: 100%; }
 .sg-form { margin-top: .85rem; }
 .sg-form label { display: block; margin-bottom: .35rem; font-weight: 620; }
 .sg-form > div { display: flex; gap: .45rem; }

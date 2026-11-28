@@ -8,6 +8,8 @@ import { shortDate } from "@/engine/dates";
 import { CONFIG } from "@/config";
 import { getApp, useAppStore, useVoiceSession } from "@/voice/useVoiceSession";
 import { DEMO_STEPS, runDemoStep } from "@/voice/demo";
+import { INPUT_LANGUAGES, REPLY_LANGUAGES, matchingVoice, type InputLanguage, type ReplyLanguage } from "@/voice/languages";
+import { phrase } from "@/voice/replies";
 
 const labels: Record<SttEngine, string> = {
   wispr: "Wispr Flow", browser: "Browser speech", typed: "Typed", scripted: "Demo",
@@ -15,16 +17,35 @@ const labels: Record<SttEngine, string> = {
 const roles: Record<Role, string> = { owner: "Owner", staff: "Warehouse", production: "Production" };
 const subscribe = () => () => {};
 const date = (value: string | null) => value ? shortDate(value) : "Unscheduled";
+const preferenceKey = "supplyguard.speech.";
+
+function preference<T extends string>(field: string, choices: Record<T, unknown>, fallback: T): T {
+  try {
+    const value = window.localStorage.getItem(preferenceKey + field);
+    if (value && Object.hasOwn(choices, value)) return value as T;
+  } catch { /* Storage can be unavailable or disabled. */ }
+  return fallback;
+}
+
+function remember(field: string, value: string) {
+  try { window.localStorage.setItem(preferenceKey + field, value); } catch { /* Keep the current selection. */ }
+}
 
 export function CommandCentre() {
   const mounted = useSyncExternalStore(subscribe, () => true, () => false);
-  const voice = useVoiceSession();
+  const [inputLanguage, setInputLanguage] = useState<InputLanguage>(() => preference("input", INPUT_LANGUAGES, "en"));
+  const voice = useVoiceSession(undefined, inputLanguage);
   const app = useAppStore();
   const [text, setText] = useState("");
   const [editing, setEditing] = useState(false);
   const [demo, setDemo] = useState({ running: false, step: 0 });
   const demoRun = useRef(0);
   const speechTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [speechError, setSpeechError] = useState<string | null>(null);
+
+  useEffect(() => {
+    getApp().controller.setReplyLanguage(preference("reply", REPLY_LANGUAGES, "en"));
+  }, []);
 
   useEffect(() => () => {
     demoRun.current++;
@@ -41,6 +62,8 @@ export function CommandCentre() {
   const total = risk.at_risk_order_ids.length;
   const recording = voice.state === "LISTENING";
   const busy = voice.state === "TRANSCRIBING" || voice.state === "EXTRACTING";
+  const language = voice.replyLanguage;
+  const locale = REPLY_LANGUAGES[language].locale;
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -78,13 +101,28 @@ export function CommandCentre() {
   }
 
   function speak(reply: string) {
-    if (!window.speechSynthesis) return;
-    window.speechSynthesis.cancel();
+    const speech = window.speechSynthesis;
+    const preferred = speech && matchingVoice(speech.getVoices(), language);
+    if (!preferred) {
+      setSpeechError(phrase(language, "No matching voice is available on this device. Read the reply above.",
+        "இந்தச் சாதனத்தில் தமிழ்க் குரல் கிடைக்கவில்லை. மேலே உள்ள பதிலைப் படிக்கவும்.",
+        "इस डिवाइस पर हिन्दी आवाज़ उपलब्ध नहीं है। ऊपर दिया जवाब पढ़ें।"));
+      return;
+    }
+    setSpeechError(null);
+    speech.cancel();
     if (speechTimer.current) clearTimeout(speechTimer.current);
-    const utterance = new SpeechSynthesisUtterance(reply.split(/\s+/).slice(0, CONFIG.ttsMaxWords).join(" "));
-    utterance.lang = "en-IN";
-    window.speechSynthesis.speak(utterance);
-    speechTimer.current = setTimeout(() => window.speechSynthesis.cancel(), CONFIG.ttsMaxSeconds * 1000);
+    const utterance = new SpeechSynthesisUtterance(reply);
+    utterance.lang = preferred.lang;
+    utterance.voice = preferred;
+    utterance.onerror = (event) => {
+      if (event.error !== "canceled" && event.error !== "interrupted") {
+        setSpeechError(phrase(language, "Audio could not play. Read the reply above.",
+          "குரல் ஒலிக்கவில்லை. மேலே உள்ள பதிலைப் படிக்கவும்.", "ऑडियो नहीं चला। ऊपर दिया जवाब पढ़ें।"));
+      }
+    };
+    speech.speak(utterance);
+    speechTimer.current = setTimeout(() => speech.cancel(), CONFIG.ttsMaxSeconds * 1000);
   }
 
   function exportLog() {
@@ -128,6 +166,28 @@ export function CommandCentre() {
         </section>
         <section className="sg-entry" aria-labelledby="entry">
           <h2 id="entry">Log a factory update</h2>
+          <div className="sg-languages">
+            <label>I speak
+              <select value={inputLanguage} disabled={demo.running || busy || recording} onChange={(event) => {
+                const value = event.target.value as InputLanguage;
+                setInputLanguage(value);
+                remember("input", value);
+              }}>
+                {Object.entries(INPUT_LANGUAGES).map(([id, mode]) => <option key={id} value={id} lang={mode.locale}>{mode.label}</option>)}
+              </select>
+            </label>
+            <label>Reply in
+              <select value={language} disabled={demo.running || busy || recording} onChange={(event) => {
+                const value = event.target.value as ReplyLanguage;
+                window.speechSynthesis?.cancel();
+                setSpeechError(null);
+                voice.setReplyLanguage(value);
+                remember("reply", value);
+              }}>
+                {Object.entries(REPLY_LANGUAGES).map(([id, mode]) => <option key={id} value={id} lang={mode.locale}>{mode.label}</option>)}
+              </select>
+            </label>
+          </div>
           <div className="sg-actions">
             <button className="sg-primary" disabled={demo.running || busy} onClick={recording ? voice.stopTalking : voice.startTalking}>
               {recording ? "Stop recording" : "Record update"}
@@ -149,11 +209,12 @@ export function CommandCentre() {
             {voice.error && <p className="sg-warning">{voice.error.message}</p>}
             {voice.transcript && <p className="sg-transcript"><strong>{labels[voice.transcript.engine]}</strong> · {voice.transcript.raw_text}
               {voice.transcript.edited_text != null && <><br />Edited · {voice.transcript.edited_text}</>}</p>}
-            {voice.reply && voice.reply !== voice.error?.message && <p className="sg-reply">{voice.reply}</p>}
+            {voice.reply && voice.reply !== voice.error?.message && <p className="sg-reply" lang={locale}>{voice.reply}</p>}
+            {speechError && <p className="sg-warning" lang={locale}>{speechError}</p>}
           </div>
           <div className="sg-actions">
-            {voice.state === "CONFIRMING" && <><button className="sg-primary" disabled={demo.running} onClick={voice.confirm}>Yes, save</button>
-              <button disabled={demo.running} onClick={voice.reject}>Discard</button></>}
+            {voice.state === "CONFIRMING" && <><button lang={locale} className="sg-primary" disabled={demo.running} onClick={voice.confirm}>{phrase(language, "Yes, save", "ஆம், சேமி", "हाँ, सहेजें")}</button>
+              <button lang={locale} disabled={demo.running} onClick={voice.reject}>{phrase(language, "Discard", "வேண்டாம்", "रद्द करें")}</button></>}
             {voice.awaiting === "offer_recovery" && <button disabled={demo.running || busy || recording} onClick={app.readOptions}>Review recovery options</button>}
             {voice.transcript && <button disabled={demo.running || busy || recording} onClick={() => {
               setText(voice.transcript?.edited_text ?? voice.transcript?.raw_text ?? "");
@@ -162,7 +223,7 @@ export function CommandCentre() {
             }}>Edit transcript</button>}
             {voice.error?.retryable && <button disabled={demo.running || busy || recording} onClick={voice.retry}>Retry</button>}
             {voice.error?.code === "stt_failed" && <button disabled={demo.running || busy || recording} onClick={voice.startBrowserSpeech}>Try browser speech</button>}
-            {voice.reply && !voice.error && <button disabled={recording || busy} onClick={() => speak(voice.reply!)}>Listen</button>}
+            {voice.reply && !voice.error && <button lang={locale} disabled={recording || busy} onClick={() => speak(voice.reply!)}>{phrase(language, "Listen", "கேட்க", "सुनें")}</button>}
           </div>
         </section>
       </div>

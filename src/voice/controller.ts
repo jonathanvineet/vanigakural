@@ -9,11 +9,12 @@ import { CONFIG } from "@/config";
 import type { AppStore } from "@/data/store";
 import { newId } from "@/data/store";
 import { todayIso } from "@/data/clock";
-import { extractLocal } from "@/nlu/extractLocal";
-import { readback } from "@/nlu/readback";
-import { numberToWords } from "@/nlu/numbers";
+import { extractLocal, STOCK_QUESTION } from "@/nlu/extractLocal";
+import { findNumbers, numberToWords, tokenize } from "@/nlu/numbers";
+import type { ReplyLanguage } from "./languages";
+import { localDate, localizedOptions, localizedReadback, localizedRisk, materialName, phrase, supplierName } from "./replies";
 import { matchingPos, ApplyError, spokenDate } from "@/engine";
-import { answerQuery, riskSummary } from "@/engine/answers";
+import { answerQuery } from "@/engine/answers";
 
 export type Extractor = (text: string) => Promise<{ event: ExtractedEvent; extractor: LoggedEvent["extractor"] }>;
 export const localExtractor: Extractor = async (text) => ({ event: extractLocal(text), extractor: "local" });
@@ -26,6 +27,7 @@ export interface TranscriptMeta {
 }
 
 export interface ControllerSnapshot {
+  replyLanguage: ReplyLanguage;
   state: VoiceState;
   role: Role;
   level: number;
@@ -41,7 +43,6 @@ export interface ControllerSnapshot {
 }
 
 const STOCK = new Set(["stock_received", "stock_shortage", "material_used"]);
-const LOW_CONF_REPLY = "I didn't catch that. Please say the quantity again.";
 
 export class VoiceController {
   private snap: ControllerSnapshot;
@@ -52,7 +53,7 @@ export class VoiceController {
 
   constructor(private store: AppStore, private extract: Extractor = localExtractor, role: Role = "owner") {
     this.snap = {
-      state: "IDLE", role, level: 0, tooQuiet: false, transcript: null, pending: null, reply: null,
+      state: "IDLE", role, replyLanguage: "en", level: 0, tooQuiet: false, transcript: null, pending: null, reply: null,
       notice: null, error: null, unsentInput: null, awaiting: null,
     };
   }
@@ -78,6 +79,27 @@ export class VoiceController {
   setLevel(level: number, tooQuiet: boolean) { this.set({ level, tooQuiet }); }
   setState(state: VoiceState, extra: Partial<ControllerSnapshot> = {}) { this.set({ state, ...extra }); }
   setNotice(notice: string | null) { this.set({ notice }); }
+
+  setReplyLanguage(language: ReplyLanguage) {
+    if (language === this.snap.replyLanguage) return;
+    const pending = this.snap.pending;
+    if (pending) {
+      const readback = localizedReadback(language, pending.event, this.store.state, todayIso());
+      this.set({ replyLanguage: language, pending: { ...pending, readback }, reply: readback });
+    } else this.set({ replyLanguage: language, reply: null });
+  }
+
+  private say(en: string, ta: string, hi: string) {
+    return phrase(this.snap.replyLanguage, en, ta, hi);
+  }
+
+  private riskReply() {
+    return localizedRisk(this.snap.replyLanguage, this.store.state, this.store.risk());
+  }
+
+  private unclearReply() {
+    return this.say("I didn't catch that. Please say the quantity again.", "புரியவில்லை. அளவை மீண்டும் சொல்லவும்.", "समझ नहीं आया। कृपया मात्रा दोबारा बताएँ।");
+  }
 
   /** Entry point for every input: voice transcript, typed text, demo script. */
   async submit(text: string, meta: TranscriptMeta, original: Transcript | null = null) {
@@ -111,23 +133,29 @@ export class VoiceController {
 
     // 1. Answers to an open question take priority.
     if (this.snap.awaiting === "confirm_event" && this.snap.pending) {
-      if (event.event_type === "confirmation" || (event.quantity != null && event.event_type === "unknown")) {
-        this.logAux(log, "not_required");
-        if (event.confirmation === "yes") return this.confirm();
-        if (event.confirmation === "no") return this.reject();
-        if (event.quantity != null) return this.applyCorrection(event.quantity);
+      // Confirmation is local and explicit, including when the preceding event came from an LLM.
+      const local = extractLocal(text);
+      const tokens = tokenize(text);
+      const spans = findNumbers(tokens);
+      const bareQuantity = spans.length === 1 && spans[0].end === tokens.length && spans[0].start === 0 ? spans[0].value : null;
+      if (local.event_type === "confirmation" || bareQuantity != null) {
+        this.logAux({ ...log, extracted: local, extractor: meta.engine === "scripted" ? "scripted" : "local" }, "not_required");
+        if (local.confirmation === "yes") return this.confirm();
+        if (local.confirmation === "no") return this.reject();
+        const quantity = local.confirmation === "correction" ? local.quantity : bareQuantity;
+        if (quantity != null) return this.applyCorrection(quantity);
       }
     }
-    if (this.snap.awaiting === "offer_recovery" && event.event_type === "confirmation") {
+    if (this.snap.awaiting === "offer_recovery" && ["yes", "no"].includes(extractLocal(text).confirmation ?? "")) {
       this.logAux(log, "not_required");
-      if (event.confirmation === "yes") return this.readOptions();
-      return this.done("SAVED", "Okay. Ask me any time for recovery options.");
+      if (extractLocal(text).confirmation === "yes") return this.readOptions();
+      return this.done("SAVED", this.say("Okay. Ask me any time for recovery options.", "சரி. தீர்வுகளை எப்போது வேண்டுமானாலும் கேட்கலாம்.", "ठीक है। विकल्प बाद में भी देख सकते हैं।"));
     }
     if (this.snap.awaiting === "choose_option") {
-      const m = text.toLowerCase().match(/\b(?:option\s*)?([ab])\b/);
-      if (m && text.split(/\s+/).length <= 4) {
+      const m = text.trim().toLowerCase().match(/^(?:(?:option|விருப்பம்|வழி|विकल्प|ऑप्शन)\s*)?(a|b|ஏ|பி|ए|बी)[.!।]?$/u);
+      if (m) {
         this.logAux(log, "not_required");
-        return this.approveOption(m[1].toUpperCase() as "A" | "B");
+        return this.approveOption(["a", "ஏ", "ए"].includes(m[1]) ? "A" : "B");
       }
     }
 
@@ -147,20 +175,31 @@ export class VoiceController {
     // 3. Low confidence / garbled.
     if (event.event_type === "unknown" || event.event_type === "confirmation" || event.confidence < CONFIG.lowConfidenceThreshold) {
       this.logAux(log, "rejected");
-      return this.fail("low_confidence", LOW_CONF_REPLY, true);
+      return this.fail("low_confidence", this.unclearReply(), true);
     }
 
     // 4. Route.
     const state = this.store.state;
     if (event.event_type === "query") {
       this.logAux(log, "not_required");
-      return this.done("SAVED", answerQuery(text, state, this.store.risk()));
+      const lang = this.snap.replyLanguage;
+      const mat = event.material && state.materials.find((item) => item.id === event.material);
+      if (mat && STOCK_QUESTION.test(text.toLowerCase()) && !/risk|late|ஆபத்த|தாமத|जोखिम|खतरे/.test(text)) {
+        const name = materialName(lang, state, mat.id);
+        const count = mat.on_hand;
+        return this.done("SAVED", this.say(
+          `We have ${numberToWords(count)} ${name} on hand.`,
+          `கையிருப்பில் ${count} ${name} உள்ளன.`,
+          `स्टॉक में ${count} ${name} हैं।`,
+        ));
+      }
+      return this.done("SAVED", lang === "en" ? answerQuery(text, state, this.store.risk()) : this.riskReply());
     }
 
     if (event.event_type === "supplier_delay") {
       if ((!event.date && event.delay_days == null) || event.needs_clarification.includes("delay")) {
         this.logAux(log, "rejected");
-        return this.fail("low_confidence", "How many days late is the delivery?", true);
+        return this.fail("low_confidence", this.say("How many days late is the delivery?", "விநியோகம் எத்தனை நாட்கள் தாமதமாகும்?", "डिलीवरी कितने दिन देर से आएगी?"), true);
       }
       if (event.needs_clarification.some((field) => ["material", "supplier"].includes(field))) {
         this.logAux(log, "rejected");
@@ -169,7 +208,8 @@ export class VoiceController {
       const pos = matchingPos(state, event);
       if (pos.length !== 1) {
         this.logAux(log, "rejected");
-        return this.fail("low_confidence", "Which supplier order is late? Please say the supplier name.", true);
+        return this.fail("low_confidence", this.say("Which supplier order is late? Please say the supplier name.",
+          "எந்த சப்ளையரின் விநியோகம் தாமதம்? சப்ளையரின் பெயரைச் சொல்லவும்।", "किस सप्लायर की डिलीवरी देर से आएगी? कृपया उसका नाम बताएँ।"), true);
       }
       // Fill the resolved PO identity so the saved values are explicit.
       const final: ExtractedEvent = { ...event, supplier: pos[0].supplier_id, material: pos[0].material_id };
@@ -177,11 +217,17 @@ export class VoiceController {
       this.store.commitConfirmed(log.id, final, "not_required");
       const risk = this.store.risk();
       const po = this.store.state.purchase_orders.find((p) => p.id === pos[0].id)!;
-      const supplier = this.store.state.suppliers.find((s) => s.id === po.supplier_id)!.name;
+      const lang = this.snap.replyLanguage;
+      const supplier = supplierName(lang, this.store.state, po.supplier_id);
+      const eta = localDate(lang, po.expected_date);
       if (risk.at_risk_order_ids.length === 0) {
-        return this.done("SAVED", `${supplier} delivery moved to ${spokenDate(po.expected_date)}. No orders are at risk.`);
+        return this.done("SAVED", this.say(
+          `${supplier} delivery moved to ${spokenDate(po.expected_date)}. No orders are at risk.`,
+          `${supplier} விநியோகம் ${eta} அன்று வரும். ${this.riskReply()}`,
+          `${supplier} की डिलीवरी अब ${eta} को आएगी। ${this.riskReply()}`,
+        ));
       }
-      return this.done("SAVED", `${riskSummary(this.store.state, risk)} Want recovery options?`, "offer_recovery");
+      return this.done("SAVED", this.riskReply() + this.say(" Want recovery options?", " தீர்வுகளைப் பார்க்கலாமா?", " क्या आप विकल्प देखना चाहेंगे?"), "offer_recovery");
     }
 
     if (STOCK.has(event.event_type)) {
@@ -196,12 +242,12 @@ export class VoiceController {
       this.store.logEvent(log);
       this.pendingEventId = log.id;
       this.corrected = false;
-      const pending: PendingEvent = { event, readback: readback(event, state, todayIso()), requires_confirmation: true };
+      const pending: PendingEvent = { event, readback: localizedReadback(this.snap.replyLanguage, event, state, todayIso()), requires_confirmation: true };
       return this.set({ state: "CONFIRMING", pending, reply: pending.readback, awaiting: "confirm_event", unsentInput: null });
     }
 
     this.logAux(log, "rejected");
-    return this.fail("low_confidence", LOW_CONF_REPLY, true);
+    return this.fail("low_confidence", this.unclearReply(), true);
   }
 
   confirm() {
@@ -224,23 +270,29 @@ export class VoiceController {
     this.pendingEventId = null;
     const isFuture = p.event.date && p.event.date > todayIso();
     const risk = this.store.risk();
-    const riskNote = risk.at_risk_order_ids.length ? ` ${riskSummary(this.store.state, risk)}` : "";
-    const reply = isFuture || !mat ? `Saved.${riskNote}` : `Saved. ${mat.name} stock is now ${numberToWords(mat.on_hand)}.${riskNote}`;
+    const riskNote = risk.at_risk_order_ids.length ? ` ${this.riskReply()}` : "";
+    const saved = this.say("Saved.", "சேமிக்கப்பட்டது.", "सहेज दिया।");
+    const name = mat && materialName(this.snap.replyLanguage, this.store.state, mat.id);
+    const reply = isFuture || !mat ? saved : saved + this.say(
+      ` ${mat.name} stock is now ${numberToWords(mat.on_hand)}.`,
+      ` இப்போது கையிருப்பில் ${mat.on_hand} ${name} உள்ளன.`,
+      ` अब स्टॉक में ${mat.on_hand} ${name} हैं।`,
+    );
     this.set({ pending: null });
-    this.done("SAVED", reply);
+    this.done("SAVED", reply + riskNote);
   }
 
   reject() {
     if (this.pendingEventId) this.store.updateEvent(this.pendingEventId, { confirmation_outcome: "rejected", final_values: null });
     this.pendingEventId = null;
     this.set({ pending: null });
-    this.done("REJECTED", "Okay, not saved.");
+    this.done("REJECTED", this.say("Okay, not saved.", "சரி, சேமிக்கவில்லை.", "ठीक है, अपडेट सहेजा नहीं गया।"));
   }
 
   /** "no, one fifty" or a typed corrected quantity. Re-reads; still needs a yes. */
   correct(text: string) {
     const e = extractLocal(text);
-    if (e.quantity == null) return this.fail("low_confidence", LOW_CONF_REPLY, true, { unsentInput: text });
+    if (e.quantity == null) return this.fail("low_confidence", this.unclearReply(), true, { unsentInput: text });
     this.applyCorrection(e.quantity);
   }
 
@@ -249,7 +301,7 @@ export class VoiceController {
     if (!p) return;
     const event = { ...p.event, quantity, confirmation: "correction" as const };
     this.corrected = true;
-    const pending: PendingEvent = { event, readback: readback(event, this.store.state, todayIso()), requires_confirmation: true };
+    const pending: PendingEvent = { event, readback: localizedReadback(this.snap.replyLanguage, event, this.store.state, todayIso()), requires_confirmation: true };
     this.set({ state: "CONFIRMING", pending, reply: pending.readback, awaiting: "confirm_event" });
   }
 
@@ -283,8 +335,11 @@ export class VoiceController {
   readOptions() {
     const opts = this.store.recoveryOptions();
     if (!opts.length) return this.done("SAVED", this.store.risk().at_risk_order_ids.length
-      ? "No recovery options are available for this risk." : "No recovery needed. All orders are on time.");
-    const text = opts.map((o) => o.spoken_summary).join(" ") + " Say A or B, or tap to approve.";
+      ? this.say("No recovery options are available for this risk.", "இந்தப் பிரச்சினைக்குத் தீர்வு கிடைக்கவில்லை.", "इस समस्या के लिए कोई विकल्प उपलब्ध नहीं है।")
+      : this.riskReply());
+    const text = this.snap.replyLanguage === "en"
+      ? opts.map((o) => o.spoken_summary).join(" ") + " Say A or B, or tap to approve."
+      : localizedOptions(this.snap.replyLanguage, opts);
     this.set({ awaiting: "choose_option" });
     return this.done("SAVED", text, "choose_option");
   }
@@ -297,14 +352,19 @@ export class VoiceController {
       return this.fail("low_confidence", `Option ${id} is not available.`, false);
     }
     const risk = this.store.risk();
-    const summary = risk.at_risk_order_ids.length ? riskSummary(this.store.state, risk) : "All orders now finish on time.";
-    this.done("SAVED", `Option ${id} approved and logged. Nothing was sent. ${summary}`);
+    const summary = risk.at_risk_order_ids.length || this.snap.replyLanguage !== "en" ? this.riskReply() : "All orders now finish on time.";
+    this.done("SAVED", this.say(
+      `Option ${id} approved and logged. Nothing was sent. `,
+      `விருப்பம் ${id} பதிவு செய்யப்பட்டது. சப்ளையருக்கு எதுவும் அனுப்பப்படவில்லை. `,
+      `विकल्प ${id} दर्ज हुआ। सप्लायर को कुछ नहीं भेजा गया। `,
+    ) + summary);
   }
 
   rejectOption(id: "A" | "B") {
     if (this.snap.role !== "owner") return this.fail("role_denied", ROLE_DENIED_MESSAGE, false);
     try { this.store.decide(id, "rejected", this.snap.role); } catch { /* option gone */ }
-    this.done("SAVED", `Option ${id} rejected.`, this.store.recoveryOptions().length ? "choose_option" : null);
+    this.done("SAVED", this.say(`Option ${id} rejected.`, `விருப்பம் ${id} நிராகரிக்கப்பட்டது.`, `विकल्प ${id} अस्वीकार किया गया।`),
+      this.store.recoveryOptions().length ? "choose_option" : null);
   }
 
   private logAux(log: LoggedEvent, outcome: LoggedEvent["confirmation_outcome"]) {

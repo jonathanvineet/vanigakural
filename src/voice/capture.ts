@@ -2,6 +2,7 @@ import { CONFIG } from "@/config";
 import type { VoiceController } from "./controller";
 import { toWav } from "./wav";
 import { transcribeWispr } from "./wispr";
+import { INPUT_LANGUAGES, type InputLanguage } from "./languages";
 
 type Recognition = {
   lang: string;
@@ -17,6 +18,7 @@ export class VoiceCapture {
   private active: AbortController | null = null;
   private finish: (() => void) | null = null;
   private lastAudio: string | null = null;
+  private recordedLanguage: InputLanguage = "en";
 
   constructor(private controller: VoiceController) {}
 
@@ -34,9 +36,10 @@ export class VoiceCapture {
     this.controller.setState("ERROR", { error: { code, message, retryable: Boolean(this.lastAudio) } });
   }
 
-  async start(browserOnly = false) {
+  async start(browserOnly = false, language: InputLanguage = "en") {
     if (this.active) return;
     this.lastAudio = null;
+    this.recordedLanguage = language;
     const work = new AbortController();
     this.active = work;
     this.controller.setState("LISTENING", { error: null, notice: "Preparing microphone…" });
@@ -86,9 +89,13 @@ export class VoiceCapture {
     const Speech = browser.SpeechRecognition ?? browser.webkitSpeechRecognition;
     this.controller.setNotice(reason);
     if (!Speech) throw new Error("Browser speech is unavailable.");
-    this.controller.setNotice(`${reason} Using browser speech.`);
+    const mode = INPUT_LANGUAGES[this.recordedLanguage];
+    const fallback = mode.hints.length > 1
+      ? ` Browser speech uses one language (${mode.locale}); you can edit the transcript.`
+      : " Using browser speech.";
+    this.controller.setNotice(reason + fallback);
     const recognition = new Speech();
-    recognition.lang = "en-IN";
+    recognition.lang = mode.locale;
     const started = performance.now();
     const text = await new Promise<string>((resolve, reject) => {
       let heard = "";
@@ -173,7 +180,7 @@ export class VoiceCapture {
 
   private async send(work: AbortController) {
     if (!this.lastAudio) return;
-    const result = await transcribeWispr(this.lastAudio, AbortSignal.any([work.signal, AbortSignal.timeout(15_000)]));
+    const result = await transcribeWispr(this.lastAudio, AbortSignal.any([work.signal, AbortSignal.timeout(15_000)]), this.recordedLanguage);
     if (work.signal.aborted) return;
     this.lastAudio = null;
     this.controller.setNotice(null);

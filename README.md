@@ -37,6 +37,14 @@ npm run typecheck && npm test && npm run lint && npm run build
 
 Select **Run offline demo** on the home screen. The demo logs and confirms a rivet receipt, reports the aluminium supplier delay, shows the 180-sheet shortfall and both at-risk orders, and approves the illustrative recovery purchase. To try it manually, type “Aluminium sheets will arrive three days late” as Owner and review the recovery choices. Use the Activity panel to review, export, or reset demo data.
 
+## Speech languages
+
+Choose **I speak** for Indian English, Tamil, Hindi, Tamil + English, or Hindi + English. Wispr uses the selected language hints and factory vocabulary. Browser recognition uses a single locale, even in mixed modes.
+
+Choose **Reply in** independently. The app renders confirmations, risk summaries, and recovery replies in Indian English, Tamil, or Hindi. Select **Listen** to hear the reply using a matching browser voice. If that voice is unavailable, the same reply remains visible. Both settings are saved on the device.
+
+To try Tamil without credentials, select Tamil replies, type `௫௦ எம் ௬ ரிவெட்டுகள் வந்தன`, check the readback, then type `ஆம்`. You can also answer `இல்லை` to discard. For Hindi, try `५० एम६ रिवेट मिले`, then `हाँ` or `नहीं`. Use the material quantity you actually intend to record.
+
 ## Known limits
 - One seeded factory with local browser storage. Approvals simulate a plan change and log the decision.
 - The local extractor supports English numbers and selected Tamil and Hindi phrases. Live provider and phone tests require credentials and are tracked in `TESTS.md`.

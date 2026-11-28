@@ -31,9 +31,11 @@ it("refreshes an expired Wispr JWT once and keeps transcription provenance", asy
     .mockResolvedValueOnce(Response.json({ access_token: "new", expires_in: 3600 }))
     .mockResolvedValueOnce(Response.json({ id: "voice-id", text: "Test update", detected_language: "en" }));
   vi.stubGlobal("fetch", fetch);
-  const result = await transcribeWispr("wav-fixture", new AbortController().signal);
+  const result = await transcribeWispr("wav-fixture", new AbortController().signal, "tanglish");
   expect(fetch).toHaveBeenCalledTimes(4);
   expect(fetch.mock.calls[3][1].headers.Authorization).toBe("Bearer new");
+  expect(JSON.parse(fetch.mock.calls[1][1].body).language).toEqual(["ta", "en"]);
+  expect(JSON.parse(fetch.mock.calls[3][1].body).language).toEqual(["ta", "en"]);
   expect(result).toMatchObject({ text: "Test update", meta: { engine: "wispr", wispr_id: "voice-id", detected_language: "en" } });
 });
 

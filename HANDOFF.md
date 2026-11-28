@@ -14,9 +14,11 @@ The Wispr adapter records bounded audio, encodes mono 16 kHz PCM WAV, and uses a
 
 Local extraction supports English and selected Tamil/Hindi phrases. Optional Anthropic extraction handles less confident inputs with Zod-validated structured output. Inventory quantities require confirmation. A confirmed future receipt updates the quantity and date on a single matching purchase order. Recovery approvals are limited to the Owner demo role.
 
+The dashboard saves separate input and reply language preferences. Wispr takes Indian English, Tamil, Hindi, Tanglish or Hinglish hints, while browser recognition uses one locale. Confirmations, risk summaries and recovery replies are available in English, Tamil and Hindi. The Listen button requires a matching browser voice. The written reply works without a voice or key. The scheduling data and event schema are shared across all modes.
+
 ## Verified
 
-- Typecheck, lint, and 87 automated tests passed. Provider tests use mocks.
+- Typecheck, lint, and 99 automated tests passed. Multilingual fixtures cover native and mixed extraction, confirmations and corrections, recovery decisions, and voice selection. Provider tests use mocks.
 - Compose built and started on port 3000 with no `.env` or `.env.local`. The homepage and its stylesheet returned HTTP 200, and the Wispr status endpoint reported that it was unconfigured.
 - Reviewed the rendered Compose dashboard at 390 px and 1280 px. The automated full demo shows the 180-sheet shortfall and the four-day warning, then restores both orders to on track after Option A.
 

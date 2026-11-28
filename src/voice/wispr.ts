@@ -1,5 +1,6 @@
 import { CONFIG } from "@/config";
 import { DICTIONARY_CONTEXT } from "@/nlu/catalog";
+import { INPUT_LANGUAGES, type InputLanguage } from "./languages";
 
 let cached: { value: string; expires: number } | null = null;
 let clientId: string | undefined;
@@ -19,13 +20,13 @@ async function token(signal: AbortSignal) {
   return cached.value;
 }
 
-export async function transcribeWispr(audio: string, signal: AbortSignal) {
+export async function transcribeWispr(audio: string, signal: AbortSignal, language: InputLanguage = "en") {
   const started = performance.now();
   const send = async () => fetch("https://platform-api.wisprflow.ai/api/v1/dash/client_api", {
     method: "POST", signal,
     headers: { Authorization: `Bearer ${await token(signal)}`, "Content-Type": "application/json" },
     body: JSON.stringify({
-      audio, language: ["en", "ta", "hi"],
+      audio, language: INPUT_LANGUAGES[language].hints,
       context: { app: { name: "SUPPLYGUARD", type: "ai" }, dictionary_context: DICTIONARY_CONTEXT },
     }),
   });

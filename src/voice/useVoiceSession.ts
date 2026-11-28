@@ -7,6 +7,7 @@ import { createRepository } from "@/data/repositories";
 import { VoiceController } from "./controller";
 import { VoiceCapture } from "./capture";
 import { extractWithFallback } from "./extractor";
+import type { InputLanguage, ReplyLanguage } from "./languages";
 
 let singleton: { store: AppStore; controller: VoiceController; capture: VoiceCapture } | null = null;
 /** One store + controller per browser tab. */
@@ -19,20 +20,23 @@ export function getApp() {
   return singleton;
 }
 
-export function useVoiceSession(initialRole?: Role): VoiceSession & {
+export function useVoiceSession(initialRole?: Role, inputLanguage: InputLanguage = "en"): VoiceSession & {
   awaiting: ReturnType<VoiceController["getSnapshot"]>["awaiting"];
   resubmitEdited(): void;
   startBrowserSpeech(): void;
   cancelTalking(): void;
+  replyLanguage: ReplyLanguage;
+  setReplyLanguage(language: ReplyLanguage): void;
 } {
   const { controller: c, capture } = getApp();
   const s = useSyncExternalStore(c.subscribe, c.getSnapshot, c.getSnapshot);
   useEffect(() => { if (initialRole) c.setRole(initialRole); }, [c, initialRole]);
   return {
     ...s,
-    startTalking: () => void capture.start(),
+    startTalking: () => void capture.start(false, inputLanguage),
     stopTalking: () => capture.stop(),
-    startBrowserSpeech: () => void capture.start(true),
+    startBrowserSpeech: () => void capture.start(true, inputLanguage),
+    setReplyLanguage: (language) => c.setReplyLanguage(language),
     cancelTalking: () => { capture.cancel(); c.setState(c.getSnapshot().pending ? "CONFIRMING" : "IDLE", { notice: null, error: null }); },
     confirm: () => c.confirm(),
     reject: () => c.reject(),

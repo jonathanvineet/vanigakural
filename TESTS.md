@@ -25,3 +25,10 @@ The automated suite covers the key-free demo, local extraction, WAV encoding, ed
 | Offline | Local extractor, input kept, retry button | |
 | Mic denied | Type-instead box | |
 | Confidence < 0.6 | "I didn't catch that…" + editable transcript | |
+
+## Multilingual rollout and phone checks
+
+1. Verify Tamil and Hindi transcription and readback with two speakers per language, using native script, transliterations, and English material names. Keep the transcript and score the action, material, quantity, supplier, and date individually.
+2. Run Tanglish and Hinglish on the same phrases in a noisy room. Record whether numbers such as 15 and 50 survive transcription and extraction, and whether the worker can correct a wrong quantity before saving.
+3. On each target phone verify the matching Tamil and Hindi playback voices. Change the reply language during a pending update, then confirm or discard. Test a phone without the selected voice and confirm the visible reply still works.
+4. Add other languages only after collecting representative phrases, adding catalog aliases and reply templates, and passing the same checks. The current offline parser covers a limited vocabulary and date patterns.
