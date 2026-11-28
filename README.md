@@ -39,9 +39,11 @@ Select **Run offline demo** on the home screen. The demo logs and confirms a riv
 
 ## Speech languages
 
-Choose **I speak** for Indian English, Tamil, Hindi, Tamil + English, or Hindi + English. Wispr uses the selected language hints and factory vocabulary. Browser recognition uses a single locale, even in mixed modes.
+Speech starts in **Auto**. On a shared phone, open **Speech settings** to add a named speaker, then use the **Speaker** selector when handing off the phone. Profiles and the last selected speaker are saved in this browser. The factory role is managed separately.
 
-Choose **Reply in** independently. The app renders confirmations, risk summaries, and recovery replies in Indian English, Tamil, or Hindi. Select **Listen** to hear the reply using a matching browser voice. If that voice is unavailable, the same reply remains visible. Both settings are saved on the device.
+After three matching usable recordings, Auto remembers a usual input mode. If three of the latest five usable recordings suggest a different mode, the app asks before switching. Wispr still receives all three language hints in Auto so a speaker can change languages mid-session. Browser recognition uses a single locale, chosen from the profile when available. Open **Speech settings** to override the input mode or change it before retrying a failed Wispr transcription.
+
+Choose **Reply in** independently for each speaker. The app renders confirmations, risk summaries, and recovery replies in Indian English, Tamil, or Hindi. Select **Listen** to hear the reply using a matching browser voice. If that voice is unavailable, the same reply remains visible.
 
 To try Tamil without credentials, select Tamil replies, type `௫௦ எம் ௬ ரிவெட்டுகள் வந்தன`, check the readback, then type `ஆம்`. You can also answer `இல்லை` to discard. For Hindi, try `५० एम६ रिवेट मिले`, then `हाँ` or `नहीं`. Use the material quantity you actually intend to record.
 

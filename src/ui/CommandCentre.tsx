@@ -1,14 +1,16 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { FormEvent } from "react";
 import { ROLES, type Role, type SttEngine } from "@/contracts";
 import { FACTORY_NAME } from "@/data/seed";
+import { newId } from "@/data/store";
 import { shortDate } from "@/engine/dates";
 import { CONFIG } from "@/config";
 import { getApp, useAppStore, useVoiceSession } from "@/voice/useVoiceSession";
 import { DEMO_STEPS, runDemoStep } from "@/voice/demo";
-import { INPUT_LANGUAGES, REPLY_LANGUAGES, matchingVoice, type InputLanguage, type ReplyLanguage } from "@/voice/languages";
+import { INPUT_LANGUAGES, REPLY_LANGUAGES, matchingVoice, type InputMode, type ReplyLanguage } from "@/voice/languages";
+import { detectSpeechMode, learnFrom, loadSpeakerProfiles, newSpeaker, PROFILE_STORAGE_KEY, suggestedInput, type SpeakerProfile } from "@/voice/profiles";
 import { phrase } from "@/voice/replies";
 
 const labels: Record<SttEngine, string> = {
@@ -17,24 +19,20 @@ const labels: Record<SttEngine, string> = {
 const roles: Record<Role, string> = { owner: "Owner", staff: "Warehouse", production: "Production" };
 const subscribe = () => () => {};
 const date = (value: string | null) => value ? shortDate(value) : "Unscheduled";
-const preferenceKey = "supplyguard.speech.";
-
-function preference<T extends string>(field: string, choices: Record<T, unknown>, fallback: T): T {
-  try {
-    const value = window.localStorage.getItem(preferenceKey + field);
-    if (value && Object.hasOwn(choices, value)) return value as T;
-  } catch { /* Storage can be unavailable or disabled. */ }
-  return fallback;
-}
-
-function remember(field: string, value: string) {
-  try { window.localStorage.setItem(preferenceKey + field, value); } catch { /* Keep the current selection. */ }
-}
-
 export function CommandCentre() {
   const mounted = useSyncExternalStore(subscribe, () => true, () => false);
-  const [inputLanguage, setInputLanguage] = useState<InputLanguage>(() => preference("input", INPUT_LANGUAGES, "en"));
-  const voice = useVoiceSession(undefined, inputLanguage);
+  const [speakers, setSpeakers] = useState(() => {
+    try { return loadSpeakerProfiles(window.localStorage); } catch { return loadSpeakerProfiles(); }
+  });
+  const [speakerName, setSpeakerName] = useState("");
+  const active = speakers.profiles.find((profile) => profile.id === speakers.active)!;
+  const voice = useVoiceSession(undefined, { mode: active.input, usual: active.usual }, (heard, detected) => {
+    const sample = detectSpeechMode(heard, detected);
+    if (sample) updateSpeaker((profile) => learnFrom(profile, sample));
+  });
+  const heard = voice.transcript;
+  const detectedMode = useMemo(() => heard && (heard.engine === "wispr" || heard.engine === "browser")
+    ? detectSpeechMode(heard.raw_text, heard.detected_language) : null, [heard]);
   const app = useAppStore();
   const [text, setText] = useState("");
   const [editing, setEditing] = useState(false);
@@ -43,9 +41,10 @@ export function CommandCentre() {
   const speechTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [speechError, setSpeechError] = useState<string | null>(null);
 
+  useEffect(() => { getApp().controller.setReplyLanguage(active.reply); }, [active.reply]);
   useEffect(() => {
-    getApp().controller.setReplyLanguage(preference("reply", REPLY_LANGUAGES, "en"));
-  }, []);
+    try { window.localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(speakers)); } catch { /* Use the in-memory profiles. */ }
+  }, [speakers]);
 
   useEffect(() => () => {
     demoRun.current++;
@@ -64,6 +63,36 @@ export function CommandCentre() {
   const busy = voice.state === "TRANSCRIBING" || voice.state === "EXTRACTING";
   const language = voice.replyLanguage;
   const locale = REPLY_LANGUAGES[language].locale;
+  const speechBusy = demo.running || busy || recording;
+  const speakerLocked = speechBusy || Boolean(voice.pending);
+  const suggestion = active.input === "auto" ? suggestedInput(active) : undefined;
+
+  function updateSpeaker(update: (profile: SpeakerProfile) => SpeakerProfile) {
+    setSpeakers((current) => ({
+      ...current,
+      profiles: current.profiles.map((profile) => profile.id === active.id ? update(profile) : profile),
+    }));
+  }
+
+  function resetSpeakerConversation() {
+    const { capture, controller } = getApp();
+    capture.cancel();
+    controller.reset();
+    window.speechSynthesis?.cancel();
+    setSpeechError(null);
+    setEditing(false);
+    setText("");
+  }
+
+  function addSpeaker(event: FormEvent) {
+    event.preventDefault();
+    const name = speakerName.trim();
+    if (!name || speakerLocked) return;
+    const profile = newSpeaker(newId("speaker"), name);
+    resetSpeakerConversation();
+    setSpeakers((current) => ({ active: profile.id, profiles: [...current.profiles, profile] }));
+    setSpeakerName("");
+  }
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -166,28 +195,53 @@ export function CommandCentre() {
         </section>
         <section className="sg-entry" aria-labelledby="entry">
           <h2 id="entry">Log a factory update</h2>
-          <div className="sg-languages">
-            <label>I speak
-              <select value={inputLanguage} disabled={demo.running || busy || recording} onChange={(event) => {
-                const value = event.target.value as InputLanguage;
-                setInputLanguage(value);
-                remember("input", value);
-              }}>
-                {Object.entries(INPUT_LANGUAGES).map(([id, mode]) => <option key={id} value={id} lang={mode.locale}>{mode.label}</option>)}
-              </select>
-            </label>
-            <label>Reply in
-              <select value={language} disabled={demo.running || busy || recording} onChange={(event) => {
-                const value = event.target.value as ReplyLanguage;
-                window.speechSynthesis?.cancel();
-                setSpeechError(null);
-                voice.setReplyLanguage(value);
-                remember("reply", value);
-              }}>
-                {Object.entries(REPLY_LANGUAGES).map(([id, mode]) => <option key={id} value={id} lang={mode.locale}>{mode.label}</option>)}
-              </select>
-            </label>
+          <div className="sg-speaker">
+            <label>Speaker <select value={active.id} disabled={speakerLocked} onChange={(event) => {
+              const id = event.target.value;
+              if (id === active.id || speakerLocked) return;
+              resetSpeakerConversation();
+              setSpeakers((current) => ({ ...current, active: id }));
+              setSpeakerName("");
+            }}>{speakers.profiles.map((profile) => <option key={profile.id} value={profile.id}>{profile.name}</option>)}</select></label>
+            <span>{active.input === "auto" ? `Auto${active.usual ? ` · Usually ${INPUT_LANGUAGES[active.usual].label}` : ""}` : INPUT_LANGUAGES[active.input].label}</span>
           </div>
+          <details className="sg-speech-settings">
+            <summary>Speech settings</summary>
+            <div className="sg-languages">
+              <label>I speak
+                <select value={active.input} disabled={speechBusy} onChange={(event) => {
+                  const input = event.target.value as InputMode;
+                  updateSpeaker((profile) => ({ ...profile, input }));
+                }}>
+                  <option value="auto">Auto detect</option>
+                  {Object.entries(INPUT_LANGUAGES).map(([id, mode]) => <option key={id} value={id} lang={mode.locale}>{mode.label}</option>)}
+                </select>
+              </label>
+              <label>Reply in
+                <select value={active.reply} disabled={speechBusy} onChange={(event) => {
+                  const reply = event.target.value as ReplyLanguage;
+                  window.speechSynthesis?.cancel();
+                  setSpeechError(null);
+                  updateSpeaker((profile) => ({ ...profile, reply }));
+                }}>
+                  {Object.entries(REPLY_LANGUAGES).map(([id, mode]) => <option key={id} value={id} lang={mode.locale}>{mode.label}</option>)}
+                </select>
+              </label>
+            </div>
+            <form className="sg-form sg-add-speaker" onSubmit={addSpeaker}>
+              <label htmlFor="sg-speaker-name">New speaker name</label>
+              <div><input id="sg-speaker-name" maxLength={40} value={speakerName} disabled={speakerLocked}
+                onChange={(event) => setSpeakerName(event.target.value)} />
+              <button disabled={speakerLocked || !speakerName.trim()}>Add speaker</button></div>
+            </form>
+          </details>
+          {suggestion && <div className="sg-speech-suggestion" role="status">
+            <p>Recent recordings suggest {INPUT_LANGUAGES[suggestion].label} as your usual speech.</p>
+            <div className="sg-actions">
+              <button disabled={speechBusy} onClick={() => updateSpeaker((profile) => ({ ...profile, usual: suggestion, samples: [] }))}>Use suggestion</button>
+              <button disabled={speechBusy} onClick={() => updateSpeaker((profile) => ({ ...profile, samples: [] }))}>Keep current</button>
+            </div>
+          </div>}
           <div className="sg-actions">
             <button className="sg-primary" disabled={demo.running || busy} onClick={recording ? voice.stopTalking : voice.startTalking}>
               {recording ? "Stop recording" : "Record update"}
@@ -208,6 +262,7 @@ export function CommandCentre() {
             {voice.notice && <p>{voice.notice}</p>}
             {voice.error && <p className="sg-warning">{voice.error.message}</p>}
             {voice.transcript && <p className="sg-transcript"><strong>{labels[voice.transcript.engine]}</strong> · {voice.transcript.raw_text}
+              {detectedMode && <><br />Detected · {INPUT_LANGUAGES[detectedMode].label}</>}
               {voice.transcript.edited_text != null && <><br />Edited · {voice.transcript.edited_text}</>}</p>}
             {voice.reply && voice.reply !== voice.error?.message && <p className="sg-reply" lang={locale}>{voice.reply}</p>}
             {speechError && <p className="sg-warning" lang={locale}>{speechError}</p>}

@@ -24,6 +24,7 @@ export interface TranscriptMeta {
   latency_ms?: number | null;
   detected_language?: string | null;
   wispr_id?: string | null;
+  onUsableSpeech?: (text: string, detectedLanguage?: string | null) => void;
 }
 
 export interface ControllerSnapshot {
@@ -49,6 +50,7 @@ export class VoiceController {
   private listeners = new Set<() => void>();
   private pendingEventId: string | null = null;
   private corrected = false;
+  private pendingSpeech: (() => void) | null = null;
   private revision = 0;
 
   constructor(private store: AppStore, private extract: Extractor = localExtractor, role: Role = "owner") {
@@ -72,6 +74,7 @@ export class VoiceController {
   reset() {
     this.revision++;
     this.pendingEventId = null;
+    this.pendingSpeech = null;
     this.corrected = false;
     this.set({ state: "IDLE", transcript: null, pending: null, awaiting: null, reply: null,
       notice: null, error: null, unsentInput: null, level: 0, tooQuiet: false });
@@ -120,6 +123,9 @@ export class VoiceController {
       this.set({ notice: "Online extraction failed, used offline extractor." });
     }
     if (request !== this.revision) return;
+    const observeSpeech = !original && (meta.engine === "wispr" || meta.engine === "browser") &&
+      meta.onUsableSpeech && event.confidence >= 0.9 && event.needs_clarification.length === 0
+      ? () => meta.onUsableSpeech?.(text, meta.detected_language) : null;
     if (meta.engine === "scripted") extractor = "scripted";
 
     const source: LoggedEvent["source"] = meta.engine === "scripted" ? "demo" : meta.engine === "typed" ? "typed" : "voice";
@@ -163,6 +169,7 @@ export class VoiceController {
     if (this.pendingEventId) {
       this.store.updateEvent(this.pendingEventId, { confirmation_outcome: "rejected", final_values: null });
       this.pendingEventId = null;
+      this.pendingSpeech = null;
       this.set({ pending: null, awaiting: null });
     }
 
@@ -182,6 +189,7 @@ export class VoiceController {
     const state = this.store.state;
     if (event.event_type === "query") {
       this.logAux(log, "not_required");
+      observeSpeech?.();
       const lang = this.snap.replyLanguage;
       const mat = event.material && state.materials.find((item) => item.id === event.material);
       if (mat && STOCK_QUESTION.test(text.toLowerCase()) && !/risk|late|ஆபத்த|தாமத|जोखिम|खतरे/.test(text)) {
@@ -215,6 +223,7 @@ export class VoiceController {
       const final: ExtractedEvent = { ...event, supplier: pos[0].supplier_id, material: pos[0].material_id };
       this.store.logEvent(log);
       this.store.commitConfirmed(log.id, final, "not_required");
+      observeSpeech?.();
       const risk = this.store.risk();
       const po = this.store.state.purchase_orders.find((p) => p.id === pos[0].id)!;
       const lang = this.snap.replyLanguage;
@@ -241,6 +250,7 @@ export class VoiceController {
       }
       this.store.logEvent(log);
       this.pendingEventId = log.id;
+      this.pendingSpeech = observeSpeech;
       this.corrected = false;
       const pending: PendingEvent = { event, readback: localizedReadback(this.snap.replyLanguage, event, state, todayIso()), requires_confirmation: true };
       return this.set({ state: "CONFIRMING", pending, reply: pending.readback, awaiting: "confirm_event", unsentInput: null });
@@ -264,8 +274,11 @@ export class VoiceController {
         : "That update could not be saved.";
       this.store.updateEvent(this.pendingEventId, { confirmation_outcome: "rejected" });
       this.pendingEventId = null;
+      this.pendingSpeech = null;
       return this.fail("low_confidence", msg, true, { pending: null, awaiting: null });
     }
+    if (!this.corrected) this.pendingSpeech?.();
+    this.pendingSpeech = null;
     const mat = this.store.state.materials.find((m) => m.id === p.event.material);
     this.pendingEventId = null;
     const isFuture = p.event.date && p.event.date > todayIso();
@@ -285,6 +298,7 @@ export class VoiceController {
   reject() {
     if (this.pendingEventId) this.store.updateEvent(this.pendingEventId, { confirmation_outcome: "rejected", final_values: null });
     this.pendingEventId = null;
+    this.pendingSpeech = null;
     this.set({ pending: null });
     this.done("REJECTED", this.say("Okay, not saved.", "சரி, சேமிக்கவில்லை.", "ठीक है, अपडेट सहेजा नहीं गया।"));
   }

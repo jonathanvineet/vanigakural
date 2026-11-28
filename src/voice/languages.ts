@@ -15,6 +15,15 @@ export const INPUT_LANGUAGES = {
 } as const;
 
 export type InputLanguage = keyof typeof INPUT_LANGUAGES;
+export type InputMode = InputLanguage | "auto";
+export type RecognitionSettings = { mode: InputMode; usual?: InputLanguage };
+
+export function recognitionMode({ mode, usual }: RecognitionSettings) {
+  if (mode !== "auto") return INPUT_LANGUAGES[mode];
+  const preferred = usual ? INPUT_LANGUAGES[usual] : INPUT_LANGUAGES.en;
+  // Keep the factory shortlist open to language switches, even with a learned preference.
+  return { locale: preferred.locale, hints: usual ? [...new Set([...preferred.hints, "ta", "hi", "en"])] : ["ta", "hi", "en"] };
+}
 
 export function matchingVoice(voices: SpeechSynthesisVoice[], language: ReplyLanguage) {
   const locale = REPLY_LANGUAGES[language].locale.toLowerCase();

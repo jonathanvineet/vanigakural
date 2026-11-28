@@ -16,9 +16,11 @@ Local extraction supports English and selected Tamil/Hindi phrases. Optional Ant
 
 The dashboard saves separate input and reply language preferences. Wispr takes Indian English, Tamil, Hindi, Tanglish or Hinglish hints, while browser recognition uses one locale. Confirmations, risk summaries and recovery replies are available in English, Tamil and Hindi. The Listen button requires a matching browser voice. The written reply works without a voice or key. The scheduling data and event schema are shared across all modes.
 
+Auto is the default input mode. Named speaker profiles are local to the browser and independent of factory roles. Three matching usable voice updates establish a usual mode. Later changes are suggested when three of the latest five usable updates agree. Auto keeps the Wispr shortlist open to language switches and uses the usual locale for browser fallback. The profile history stores language labels, and does not use audio or voiceprints to identify a speaker.
+
 ## Verified
 
-- Typecheck, lint, and 99 automated tests passed. Multilingual fixtures cover native and mixed extraction, confirmations and corrections, recovery decisions, and voice selection. Provider tests use mocks.
+- Typecheck, lint, and 111 automated tests passed. Fixtures cover native and mixed extraction, confirmations and corrections, recovery decisions, voice selection, and speaker profile learning and persistence. Provider tests use mocks.
 - Compose built and started on port 3000 with no `.env` or `.env.local`. The homepage and its stylesheet returned HTTP 200, and the Wispr status endpoint reported that it was unconfigured.
 - Reviewed the rendered Compose dashboard at 390 px and 1280 px. The automated full demo shows the 180-sheet shortfall and the four-day warning, then restores both orders to on track after Option A.
 

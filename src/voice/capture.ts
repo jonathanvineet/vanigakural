@@ -1,8 +1,8 @@
 import { CONFIG } from "@/config";
-import type { VoiceController } from "./controller";
+import type { TranscriptMeta, VoiceController } from "./controller";
 import { toWav } from "./wav";
 import { transcribeWispr } from "./wispr";
-import { INPUT_LANGUAGES, type InputLanguage } from "./languages";
+import { recognitionMode, type RecognitionSettings } from "./languages";
 
 type Recognition = {
   lang: string;
@@ -18,7 +18,8 @@ export class VoiceCapture {
   private active: AbortController | null = null;
   private finish: (() => void) | null = null;
   private lastAudio: string | null = null;
-  private recordedLanguage: InputLanguage = "en";
+  private recordedLanguage: RecognitionSettings = { mode: "en" };
+  private observeSpeech: TranscriptMeta["onUsableSpeech"];
 
   constructor(private controller: VoiceController) {}
 
@@ -29,6 +30,7 @@ export class VoiceCapture {
     this.active = null;
     this.finish = null;
     this.lastAudio = null;
+    this.observeSpeech = undefined;
     this.controller.setLevel(0, false);
   }
 
@@ -36,10 +38,11 @@ export class VoiceCapture {
     this.controller.setState("ERROR", { error: { code, message, retryable: Boolean(this.lastAudio) } });
   }
 
-  async start(browserOnly = false, language: InputLanguage = "en") {
+  async start(browserOnly = false, language: RecognitionSettings = { mode: "en" }, observeSpeech?: TranscriptMeta["onUsableSpeech"]) {
     if (this.active) return;
     this.lastAudio = null;
     this.recordedLanguage = language;
+    this.observeSpeech = observeSpeech;
     const work = new AbortController();
     this.active = work;
     this.controller.setState("LISTENING", { error: null, notice: "Preparing microphone…" });
@@ -89,7 +92,7 @@ export class VoiceCapture {
     const Speech = browser.SpeechRecognition ?? browser.webkitSpeechRecognition;
     this.controller.setNotice(reason);
     if (!Speech) throw new Error("Browser speech is unavailable.");
-    const mode = INPUT_LANGUAGES[this.recordedLanguage];
+    const mode = recognitionMode(this.recordedLanguage);
     const fallback = mode.hints.length > 1
       ? ` Browser speech uses one language (${mode.locale}); you can edit the transcript.`
       : " Using browser speech.";
@@ -122,7 +125,7 @@ export class VoiceCapture {
     });
     if (work.signal.aborted) return;
     if (!text.trim()) throw new Error("No speech was detected.");
-    await this.controller.submit(text, { engine: "browser", latency_ms: Math.round(performance.now() - started) });
+    await this.controller.submit(text, { engine: "browser", latency_ms: Math.round(performance.now() - started), onUsableSpeech: this.observeSpeech });
   }
 
   private async record(work: AbortController) {
@@ -184,12 +187,13 @@ export class VoiceCapture {
     if (work.signal.aborted) return;
     this.lastAudio = null;
     this.controller.setNotice(null);
-    await this.controller.submit(result.text, result.meta);
+    await this.controller.submit(result.text, { ...result.meta, onUsableSpeech: this.observeSpeech });
   }
 
-  async retry() {
+  async retry(language = this.recordedLanguage) {
     if (!this.lastAudio) return this.controller.retry();
     if (this.active) return;
+    this.recordedLanguage = language;
     const work = new AbortController();
     this.active = work;
     this.controller.setState("TRANSCRIBING", { notice: "Retrying Wispr Flow…", error: null });
