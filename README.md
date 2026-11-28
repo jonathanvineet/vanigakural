@@ -43,6 +43,10 @@ The [precast data plan](PRECAST_DATA_PLAN.md) explains the schema mapping, assum
 
 Select **Onboard** and choose a SQL schema export or JSON schema manifest. Review the matched tables, name the workspace, and create it. Use **Try sample schema** to preview an example without a file. Onboarding stays in the browser and uses fictional orders and inventory. The default demo remains available in the **Workspace** selector. See the [onboarding plan](ONBOARDING_PLAN.md) for formats and supported mappings.
 
+## Live ERP orders
+
+The optional `GET /api/erp/orders` endpoint supports a server-configured read-only ERP adapter. See [ERP integration](ERP_INTEGRATION.md) for configuration, response mapping, and vendor-specific adapter requirements.
+
 ## Speech languages
 
 Speech starts in **Auto**. On a shared phone, open **Speech settings** to add a named speaker, then use the **Speaker** selector when handing off the phone. Profiles and the last selected speaker are saved in this browser. The factory role is managed separately.

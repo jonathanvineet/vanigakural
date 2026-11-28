@@ -12,6 +12,8 @@ The default scenario is now Harbour Precast Works. Mock project, casting plan, o
 
 **Onboard** builds a separate browser-local mock workspace from SQL table definitions or a JSON schema manifest. Precast and general manufacturing layouts are supported. Review matched tables and fictional record counts before creating the workspace. The importer does not execute the dump or save its rows. See `ONBOARDING_PLAN.md` for supported mappings and the sample.
 
+`GET /api/erp/orders` is an optional, authenticated read endpoint. The REST adapter uses a server-configured URL and field mapping to fetch orders at request time. Vendor adapters can implement the same contract. The tests use mocked ERP responses. Live verification requires the selected ERP and its read-only access details. See `ERP_INTEGRATION.md`.
+
 ## Voice and extraction
 
 The Wispr adapter records bounded audio, encodes mono 16 kHz PCM WAV, and uses a server-minted client JWT with refresh and one retry on 401. Missing Wispr configuration offers browser speech when supported. Failed recordings can be retried, followed by browser speech or typing. The typed and scripted paths work with no provider keys.
