@@ -48,6 +48,7 @@ export class VoiceController {
   private listeners = new Set<() => void>();
   private pendingEventId: string | null = null;
   private corrected = false;
+  private revision = 0;
 
   constructor(private store: AppStore, private extract: Extractor = localExtractor, role: Role = "owner") {
     this.snap = {
@@ -60,33 +61,49 @@ export class VoiceController {
   getSnapshot = () => this.snap;
   private set(p: Partial<ControllerSnapshot>) { this.snap = { ...this.snap, ...p }; this.listeners.forEach((l) => l()); }
 
-  setRole(role: Role) { this.set({ role }); }
+  setRole(role: Role) {
+    if (role === this.snap.role) return;
+    if (this.pendingEventId) this.reject();
+    this.revision++;
+    this.set({ role, awaiting: null, state: "IDLE", error: null, notice: null, unsentInput: null });
+  }
+
+  reset() {
+    this.revision++;
+    this.pendingEventId = null;
+    this.corrected = false;
+    this.set({ state: "IDLE", transcript: null, pending: null, awaiting: null, reply: null,
+      notice: null, error: null, unsentInput: null, level: 0, tooQuiet: false });
+  }
   setLevel(level: number, tooQuiet: boolean) { this.set({ level, tooQuiet }); }
   setState(state: VoiceState, extra: Partial<ControllerSnapshot> = {}) { this.set({ state, ...extra }); }
   setNotice(notice: string | null) { this.set({ notice }); }
 
   /** Entry point for every input: voice transcript, typed text, demo script. */
-  async submit(text: string, meta: TranscriptMeta) {
+  async submit(text: string, meta: TranscriptMeta, original: Transcript | null = null) {
+    const request = ++this.revision;
     const transcript: Transcript = {
-      raw_text: text, edited_text: null, engine: meta.engine, latency_ms: meta.latency_ms ?? null,
+      raw_text: original?.raw_text ?? text, edited_text: original ? text : null, engine: meta.engine, latency_ms: meta.latency_ms ?? null,
       detected_language: meta.detected_language ?? null, wispr_id: meta.wispr_id ?? null,
     };
     this.set({ transcript, state: "EXTRACTING", error: null, unsentInput: text });
 
     let event: ExtractedEvent, extractor: LoggedEvent["extractor"];
     try {
-      ({ event, extractor } = await this.extract(text));
+      ({ event, extractor } = await (meta.engine === "scripted" ? localExtractor : this.extract)(text));
     } catch {
       // Extraction failed: fall back to the local extractor; never lose input.
       ({ event, extractor } = await localExtractor(text));
+      if (request !== this.revision) return;
       this.set({ notice: "Online extraction failed, used offline extractor." });
     }
+    if (request !== this.revision) return;
     if (meta.engine === "scripted") extractor = "scripted";
 
     const source: LoggedEvent["source"] = meta.engine === "scripted" ? "demo" : meta.engine === "typed" ? "typed" : "voice";
     const log: LoggedEvent = {
       id: newId("evt"), timestamp: new Date().toISOString(), role: this.snap.role,
-      raw_transcript: text, edited_transcript: null, extracted: event, extractor,
+      raw_transcript: transcript.raw_text, edited_transcript: transcript.edited_text, extracted: event, extractor,
       confirmation_outcome: "pending", final_values: null, source,
       stt_engine: meta.engine, wispr_id: transcript.wispr_id, stt_latency_ms: transcript.latency_ms,
       detected_language: transcript.detected_language ?? event.language_detected,
@@ -141,9 +158,13 @@ export class VoiceController {
     }
 
     if (event.event_type === "supplier_delay") {
-      if (event.needs_clarification.includes("delay")) {
+      if ((!event.date && event.delay_days == null) || event.needs_clarification.includes("delay")) {
         this.logAux(log, "rejected");
         return this.fail("low_confidence", "How many days late is the delivery?", true);
+      }
+      if (event.needs_clarification.some((field) => ["material", "supplier"].includes(field))) {
+        this.logAux(log, "rejected");
+        return this.fail("low_confidence", "Please repeat the supplier and material names.", true);
       }
       const pos = matchingPos(state, event);
       if (pos.length !== 1) {
@@ -164,6 +185,14 @@ export class VoiceController {
     }
 
     if (STOCK.has(event.event_type)) {
+      if (event.quantity == null || !event.material) {
+        this.logAux(log, "rejected");
+        return this.fail("low_confidence", "Please repeat the material name and quantity.", true);
+      }
+      if (event.event_type === "stock_received" && event.date && event.date > todayIso() && matchingPos(state, event).length !== 1) {
+        this.logAux(log, "rejected");
+        return this.fail("low_confidence", "Please identify one open purchase order by naming the supplier and material.", true);
+      }
       this.store.logEvent(log);
       this.pendingEventId = log.id;
       this.corrected = false;
@@ -177,12 +206,15 @@ export class VoiceController {
 
   confirm() {
     const p = this.snap.pending;
-    if (!p || !this.pendingEventId) return;
+    if (!p || !this.pendingEventId || !ROLE_PERMISSIONS[this.snap.role].includes(p.event.event_type)) return;
     try {
-      this.store.commitConfirmed(this.pendingEventId, p.event, this.corrected ? "corrected" : "confirmed");
+      const final = p.event.event_type === "stock_received" && p.event.date && p.event.date > todayIso()
+        ? { ...p.event, supplier: matchingPos(this.store.state, p.event)[0]?.supplier_id ?? p.event.supplier }
+        : p.event;
+      this.store.commitConfirmed(this.pendingEventId, final, this.corrected ? "corrected" : "confirmed");
     } catch (e) {
-      const msg = e instanceof ApplyError && p.event.event_type === "stock_received"
-        ? "Which supplier is sending it? Please say the supplier name."
+      const msg = e instanceof ApplyError && p.event.event_type === "stock_received" && p.event.date && p.event.date > todayIso()
+        ? "Please identify the open purchase order by naming its supplier and material."
         : "That update could not be saved.";
       this.store.updateEvent(this.pendingEventId, { confirmation_outcome: "rejected" });
       this.pendingEventId = null;
@@ -231,27 +263,34 @@ export class VoiceController {
     const t = this.snap.transcript;
     const text = t?.edited_text ?? this.snap.unsentInput;
     if (!text) return;
-    await this.submit(text, { engine: "typed" });
+    if (t) await this.submit(text, this.transcriptMeta(t), t);
+    else await this.typeInstead(text);
   }
 
   typeInstead(text: string) { return this.submit(text, { engine: "typed" }); }
 
   retry() {
-    const text = this.snap.unsentInput ?? this.snap.transcript?.raw_text;
+    const transcript = this.snap.transcript;
+    const text = this.snap.unsentInput ?? transcript?.edited_text ?? transcript?.raw_text;
     if (!text) return this.set({ state: "IDLE", error: null });
-    const engine = this.snap.transcript?.engine ?? "typed";
-    return this.submit(text, { engine });
+    return transcript ? this.submit(text, this.transcriptMeta(transcript), transcript.edited_text !== null ? transcript : null) : this.typeInstead(text);
+  }
+
+  private transcriptMeta(t: Transcript): TranscriptMeta {
+    return { engine: t.engine, wispr_id: t.wispr_id, latency_ms: t.latency_ms, detected_language: t.detected_language };
   }
 
   readOptions() {
     const opts = this.store.recoveryOptions();
-    if (!opts.length) return this.done("SAVED", "No recovery needed. All orders are on time.");
+    if (!opts.length) return this.done("SAVED", this.store.risk().at_risk_order_ids.length
+      ? "No recovery options are available for this risk." : "No recovery needed. All orders are on time.");
     const text = opts.map((o) => o.spoken_summary).join(" ") + " Say A or B, or tap to approve.";
     this.set({ awaiting: "choose_option" });
     return this.done("SAVED", text, "choose_option");
   }
 
   approveOption(id: "A" | "B") {
+    if (this.snap.role !== "owner") return this.fail("role_denied", ROLE_DENIED_MESSAGE, false);
     try {
       this.store.decide(id, "approved", this.snap.role);
     } catch {
@@ -263,6 +302,7 @@ export class VoiceController {
   }
 
   rejectOption(id: "A" | "B") {
+    if (this.snap.role !== "owner") return this.fail("role_denied", ROLE_DENIED_MESSAGE, false);
     try { this.store.decide(id, "rejected", this.snap.role); } catch { /* option gone */ }
     this.done("SAVED", `Option ${id} rejected.`, this.store.recoveryOptions().length ? "choose_option" : null);
   }

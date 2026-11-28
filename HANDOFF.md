@@ -1,50 +1,27 @@
 # HANDOFF
 
-_Last updated: 27 Nov 2026, end of M1 core (Claude Code session, Vineet). Nothing committed: Vineet commits and pushes._
+_Updated 28 Nov 2026._
 
-## Current state
-M0 and the P1 half of M1 are done. Type something on `/dev` and it is extracted, read back, confirmed and saved, and the risk, recovery options and log update. All section 8 engine targets are reproduced and unit-tested. `ROUND2_BRIEF.md` is **still empty**, and M1 was started at Vineet's request without it.
+## Run the key-free build
 
-## Done since last handoff
-- `src/engine/`: `simulate()` (Mon–Fri, EDD, pro-rata reservation), `applyEvent()`, `buildRecoveryScenarios()` (A: alt supplier, B: reschedule), `answerQuery()`
-- `src/nlu/`: English number words (0–1000 round-trip tested, "one fifty"), Jaro-Winkler fuzzy matching (threshold 0.82), date resolver (EN plus naalai/indru/kal by tense/parso, weekdays, chrono), local extractor, readback
-- `src/data/`: `MemoryRepository`, `LocalStorageRepository`, `AppStore` (the only writer; `commitConfirmed` is the sole state-changing path)
-- `src/voice/controller.ts`: VoiceSession state machine (confirm/reject/correct, role check, low confidence, offline extractor fallback, supplier delay → risk → "Want recovery options?" → read A/B → approve)
-- `src/voice/useVoiceSession.ts`: real `useVoiceSession()` (same shape as the mock, plus `awaiting` and `resubmitEdited`) and `useAppStore()` (selectors, approve/reject option, read options, reset, export)
-- `src/app/dev/page.tsx`: P1 dev harness, not the product UI
-- `src/mocks/selectors.ts` now returns real engine output for the 3 fixed scenarios
-- 79 unit tests passing; typecheck, lint and build clean
+`docker compose up --build` starts the app at http://localhost:3000. The local development alternative is `npm ci` followed by `npm run dev`. The homepage uses the real store, and `/dev` remains available as a typed diagnostic harness.
 
-## Key numbers (engine, 26 Nov)
-After the Kumar Traders 3-day delay: shortfall 180, ORD-104 finishes 7 Dec (2 days late), ORD-107 9 Dec (1 day late), line stalls 30 Nov, so the warning lead is **4 days** (not 8). Option A: both on time. Option B: ORD-104 on time (4 Dec), ORD-107 moves to 9 Dec.
+The dashboard exposes order risk, materials, recovery outcomes, role selection, inventory confirmation, transcript edits, activity export and reset. The offline scripted demo submits the same events through the controller and labels every transcript as Demo.
 
-## In progress (branch, files)
-Nothing in progress. All changes are uncommitted in the working tree on `main`.
+## Voice and extraction
 
-## Next 3 tasks
-1. **Vineet:** open `/dev` in Chrome and run the demo sentences by hand (the browser extension wasn't connected, so this hasn't been clicked through). Then commit.
-2. **Vineet:** get the Wispr key, run the M0 spike, then start M2 (`wav.ts`, Wispr client, token cache, fallback chain, wire `startTalking`/`stopTalking`).
-3. **[PERSON_2]:** build `src/ui/` on `useVoiceSession()` + `useAppStore()` (real), or on `createMockSelectors(scenario)` for fixed states. Read `controller.getSnapshot().awaiting` to know what a yes/no answers.
+The Wispr adapter records bounded audio, encodes mono 16 kHz PCM WAV, and uses a server-minted client JWT with refresh and one retry on 401. Missing Wispr configuration offers browser speech when supported. Failed recordings can be retried, followed by browser speech or typing. The typed and scripted paths work with no provider keys.
 
-## Known bugs / limits
-- `startTalking()` only shows a notice (M2).
-- `/api/extract` is still a 501 stub, so the local extractor is used (M3).
-- Tamil/Hindi **number words** aren't in yet (M3). Digits work in Tanglish/Hinglish.
-- Future-dated "stock_received" ("naalai 50 sheets varum") updates the matching PO's date. With no supplier and more than one PO, it asks which supplier.
-- The demo copy "Warned 8 days" won't match: the engine computes 4. Use the computed value.
+Local extraction supports English and selected Tamil/Hindi phrases. Optional Anthropic extraction handles less confident inputs with Zod-validated structured output. Inventory quantities require confirmation. A confirmed future receipt updates the quantity and date on a single matching purchase order. Recovery approvals are limited to the Owner demo role.
 
-## Decisions needed from the other person
-- Ack the additive contract change `FactoryState.plan` (see DECISIONS.md).
-- OK with a Mon–Fri week and pro-rata reservation? These are what make the demo targets hold.
+## Verified
 
-## How to run and test right now
-```bash
-npm install
-npm run dev                     # http://localhost:3000/dev  (typed slice)
-npm run typecheck && npm test   # 79 tests
-```
-Try on `/dev` (Owner role):
-1. "Two hundred M6 rivets received from Kumar Traders", then "yes"
-2. "Aluminium sheets will arrive three days late", then "yes", then "option A"
+- Typecheck, lint, and 87 automated tests passed. Provider tests use mocks.
+- Compose built and started on port 3000 with no `.env` or `.env.local`. The homepage and its stylesheet returned HTTP 200, and the Wispr status endpoint reported that it was unconfigured.
+- Reviewed the rendered Compose dashboard at 390 px and 1280 px. The automated full demo shows the 180-sheet shortfall and the four-day warning, then restores both orders to on track after Option A.
 
-Then click Reset demo data.
+## Before submission
+
+- Configure optional credentials for a controlled live demo and complete the real-phone matrix in `TESTS.md`. Confirm the vendor responses, microphone permissions and code-switched transcripts on the target phone.
+- Confirm GitHub repository visibility and rehearse the pitch. The submitted Compose build should use empty credentials.
+- Keep the scheduling assumptions in `DECISIONS.md`. The demo uses a Monday–Friday working week and pro-rata stock allocation until an approved recovery changes it.

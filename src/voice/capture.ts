@@ -1,0 +1,196 @@
+import { CONFIG } from "@/config";
+import type { VoiceController } from "./controller";
+import { toWav } from "./wav";
+import { transcribeWispr } from "./wispr";
+
+type Recognition = {
+  lang: string;
+  onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+  onerror: ((event: { error: string }) => void) | null;
+  onend: (() => void) | null;
+  start(): void;
+  stop(): void;
+  abort(): void;
+};
+
+export class VoiceCapture {
+  private active: AbortController | null = null;
+  private finish: (() => void) | null = null;
+  private lastAudio: string | null = null;
+
+  constructor(private controller: VoiceController) {}
+
+  stop() { this.finish?.(); }
+
+  cancel() {
+    this.active?.abort();
+    this.active = null;
+    this.finish = null;
+    this.lastAudio = null;
+    this.controller.setLevel(0, false);
+  }
+
+  private error(code: "mic_denied" | "stt_failed", message: string) {
+    this.controller.setState("ERROR", { error: { code, message, retryable: Boolean(this.lastAudio) } });
+  }
+
+  async start(browserOnly = false) {
+    if (this.active) return;
+    this.lastAudio = null;
+    const work = new AbortController();
+    this.active = work;
+    this.controller.setState("LISTENING", { error: null, notice: "Preparing microphone…" });
+    this.finish = () => {
+      this.cancel();
+      this.controller.setState("IDLE", { notice: null });
+    };
+
+    try {
+      if (browserOnly) {
+        await this.browser(work, "Browser speech selected.");
+        return;
+      }
+      const response = await fetch("/api/wispr-token", {
+        cache: "no-store", signal: AbortSignal.any([work.signal, AbortSignal.timeout(3000)]),
+      });
+      if (!response.ok) throw new Error("Wispr status is unavailable.");
+      const { configured } = await response.json();
+      if (work.signal.aborted) return;
+      if (!configured) {
+        await this.browser(work, "Wispr Flow key is not set.");
+        return;
+      }
+      await this.record(work);
+    } catch (error) {
+      if (!work.signal.aborted) {
+        const denied = error instanceof DOMException && ["NotAllowedError", "SecurityError"].includes(error.name);
+        this.error(denied ? "mic_denied" : "stt_failed",
+          denied ? "Microphone access was denied. Allow access or type your update." :
+            `${error instanceof Error ? error.message : "Voice capture failed."} Try browser speech or type your update.`);
+      }
+    } finally {
+      if (this.active === work) {
+        this.active = null;
+        this.finish = null;
+        this.controller.setLevel(0, false);
+        if (this.controller.getSnapshot().notice === "Preparing microphone…") this.controller.setNotice(null);
+      }
+    }
+  }
+
+  private async browser(work: AbortController, reason: string) {
+    const browser = window as Window & {
+      SpeechRecognition?: new () => Recognition;
+      webkitSpeechRecognition?: new () => Recognition;
+    };
+    const Speech = browser.SpeechRecognition ?? browser.webkitSpeechRecognition;
+    this.controller.setNotice(reason);
+    if (!Speech) throw new Error("Browser speech is unavailable.");
+    this.controller.setNotice(`${reason} Using browser speech.`);
+    const recognition = new Speech();
+    recognition.lang = "en-IN";
+    const started = performance.now();
+    const text = await new Promise<string>((resolve, reject) => {
+      let heard = "";
+      const cleanup = () => {
+        clearTimeout(timer);
+        work.signal.removeEventListener("abort", abort);
+      };
+      const abort = () => { cleanup(); recognition.abort(); resolve(""); };
+      const timer = setTimeout(() => recognition.stop(), 30_000);
+      work.signal.addEventListener("abort", abort, { once: true });
+      this.finish = () => {
+        this.controller.setState("TRANSCRIBING");
+        recognition.stop();
+      };
+      recognition.onresult = (event) => { heard = event.results[0]?.[0]?.transcript ?? ""; };
+      recognition.onerror = (event) => {
+        cleanup();
+        reject(event.error === "not-allowed" || event.error === "service-not-allowed"
+          ? new DOMException("Microphone access denied", "NotAllowedError")
+          : new Error("Browser speech was unavailable or heard no speech."));
+      };
+      recognition.onend = () => { cleanup(); resolve(heard); };
+      try { recognition.start(); } catch (error) { cleanup(); reject(error); }
+    });
+    if (work.signal.aborted) return;
+    if (!text.trim()) throw new Error("No speech was detected.");
+    await this.controller.submit(text, { engine: "browser", latency_ms: Math.round(performance.now() - started) });
+  }
+
+  private async record(work: AbortController) {
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+      throw new Error("Microphone recording requires a supported browser on HTTPS or localhost.");
+    }
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1 } });
+    let context: AudioContext | undefined;
+    let frame = 0;
+    try {
+      if (work.signal.aborted) return;
+      context = new AudioContext();
+      const analyser = context.createAnalyser();
+      context.createMediaStreamSource(stream).connect(analyser);
+      const samples = new Float32Array(analyser.fftSize);
+      let lastLoud = performance.now();
+      const meter = () => {
+        analyser.getFloatTimeDomainData(samples);
+        const rms = Math.sqrt(samples.reduce((sum, n) => sum + n * n, 0) / samples.length);
+        if (rms >= CONFIG.tooQuietRms) lastLoud = performance.now();
+        this.controller.setLevel(rms, performance.now() - lastLoud > 1000);
+        frame = requestAnimationFrame(meter);
+      };
+      const recorder = new MediaRecorder(stream);
+      this.controller.setNotice("Recording for Wispr Flow.");
+      frame = requestAnimationFrame(meter);
+      const blob = await new Promise<Blob>((resolve, reject) => {
+        const chunks: Blob[] = [];
+        const stop = () => { if (recorder.state === "recording") recorder.stop(); };
+        const cleanup = () => {
+          clearTimeout(timer);
+          work.signal.removeEventListener("abort", stop);
+        };
+        const timer = setTimeout(stop, 30_000);
+        this.finish = stop;
+        work.signal.addEventListener("abort", stop, { once: true });
+        recorder.ondataavailable = (event) => chunks.push(event.data);
+        recorder.onstop = () => { cleanup(); resolve(new Blob(chunks, { type: recorder.mimeType })); };
+        recorder.onerror = () => { cleanup(); reject(new Error("Microphone recording failed.")); };
+        try { recorder.start(); } catch (error) { cleanup(); reject(error); }
+      });
+      cancelAnimationFrame(frame);
+      stream.getTracks().forEach((track) => track.stop());
+      if (work.signal.aborted) return;
+      this.controller.setLevel(0, false);
+      this.controller.setState("TRANSCRIBING", { notice: "Transcribing with Wispr Flow…" });
+      this.lastAudio = await toWav(blob, context, CONFIG.wispr.sampleRate);
+      if (!work.signal.aborted) await this.send(work);
+    } finally {
+      cancelAnimationFrame(frame);
+      stream.getTracks().forEach((track) => track.stop());
+      if (context) await context.close();
+    }
+  }
+
+  private async send(work: AbortController) {
+    if (!this.lastAudio) return;
+    const result = await transcribeWispr(this.lastAudio, AbortSignal.any([work.signal, AbortSignal.timeout(15_000)]));
+    if (work.signal.aborted) return;
+    this.lastAudio = null;
+    this.controller.setNotice(null);
+    await this.controller.submit(result.text, result.meta);
+  }
+
+  async retry() {
+    if (!this.lastAudio) return this.controller.retry();
+    if (this.active) return;
+    const work = new AbortController();
+    this.active = work;
+    this.controller.setState("TRANSCRIBING", { notice: "Retrying Wispr Flow…", error: null });
+    try { await this.send(work); }
+    catch {
+      if (!work.signal.aborted) this.error("stt_failed", "Wispr Flow could not transcribe this recording. Try browser speech or type your update.");
+    } finally {
+      if (this.active === work) this.active = null;
+    }
+  }
+}

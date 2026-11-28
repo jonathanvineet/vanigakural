@@ -1,6 +1,7 @@
 // Apply a CONFIRMED event to factory state. Pure. Callers must only pass confirmed values.
 import type { ExtractedEvent, FactoryState, PurchaseOrder } from "@/contracts";
 import { addDays } from "./dates";
+import { todayIso } from "@/data/clock";
 
 export class ApplyError extends Error {}
 
@@ -13,13 +14,20 @@ export function matchingPos(state: FactoryState, e: Pick<ExtractedEvent, "suppli
   );
 }
 
-export function applyEvent(state: FactoryState, e: ExtractedEvent): FactoryState {
+export function applyEvent(state: FactoryState, e: ExtractedEvent, asOf: string = todayIso()): FactoryState {
   const next = clone(state);
   const mat = e.material ? next.materials.find((m) => m.id === e.material) : undefined;
 
   switch (e.event_type) {
     case "stock_received": {
       if (!mat || e.quantity == null) throw new ApplyError("stock_received needs material and quantity");
+      if (e.date && e.date > asOf) {
+        const pos = matchingPos(next, e);
+        if (pos.length !== 1) throw new ApplyError("Expected delivery must match one open PO");
+        pos[0].expected_date = e.date;
+        pos[0].quantity = e.quantity;
+        return next;
+      }
       mat.on_hand += e.quantity;
       // Received against an open PO from the named supplier: reduce what is still expected.
       if (e.supplier) {

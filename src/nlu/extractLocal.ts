@@ -47,6 +47,8 @@ function classify(text: string, tokens: string[]): { type: EventType; confirmati
     if (short) return { type: "confirmation", confirmation: "no" };
   }
   if (first && YES.has(first) && short) return { type: "confirmation", confirmation: "yes" };
+  if (/^(which|what|how|when|is|are|do|does|kitna|kitne|kaun|enna|evlo|evvalavu|yenna)\b/.test(text) &&
+      !/^(do sau)\b/.test(text)) return { type: "query", confirmation: null };
   for (const type of ["supplier_delay", "stock_shortage", "material_used", "stock_received", "query"] as const) {
     if (KW[type].test(text)) return { type, confirmation: null };
   }
@@ -58,7 +60,9 @@ export function extractLocal(text: string, today = todayIso()): ExtractedEvent {
   const lower = raw.toLowerCase();
   const tokens = tokenize(raw);
   const needs: string[] = [];
-  const { type, confirmation } = classify(lower, tokens);
+  const classified = classify(lower, tokens);
+  let { type } = classified;
+  const { confirmation } = classified;
 
   const order_id = findOrderId(raw);
   // Ignore order-id tokens when looking for quantities.
@@ -90,6 +94,7 @@ export function extractLocal(text: string, today = todayIso()): ExtractedEvent {
   const supHit = bestMatch(matTokens, SUPPLIER_CATALOG, 0.75);
   const material = matHit?.id ?? null;
   const supplier = supHit?.id ?? null;
+  if (type === "unknown" && material && quantity != null && tokens.length <= 4) type = "stock_received";
   if (matHit && !isConfident(matHit.score)) needs.push("material");
   if (supHit && !isConfident(supHit.score)) needs.push("supplier");
 

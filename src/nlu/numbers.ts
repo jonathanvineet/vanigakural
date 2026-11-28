@@ -1,4 +1,4 @@
-// Number words ↔ digits. English now; Tamil/Hindi tables slot into WORD_VALUES in M3.
+// English number phrases and common Hindi/Tamil quantities used in shop-floor updates.
 
 const UNITS: Record<string, number> = {
   zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9,
@@ -9,6 +9,12 @@ const TENS: Record<string, number> = {
   twenty: 20, thirty: 30, forty: 40, fourty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90,
 };
 const SCALES: Record<string, number> = { hundred: 100, thousand: 1000 };
+const LOCAL: Record<string, number> = {
+  "do sau": 200, "ek sau": 100, "teen sau": 300, "दो सौ": 200, "एक सौ": 100, "तीन सौ": 300,
+  "pachaas": 50, "pachas": 50, "पचास": 50, "sau": 100, "सौ": 100,
+  "irupathu": 20, "irubathu": 20, "இருபது": 20, "nooru": 100, "நூறு": 100,
+  "aimbathu": 50, "ஐம்பது": 50,
+};
 
 export interface NumberSpan { value: number; start: number; end: number } // token indices [start, end)
 
@@ -21,6 +27,14 @@ export function findNumbers(tokens: string[]): NumberSpan[] {
   let i = 0;
   while (i < tokens.length) {
     const t = tokens[i];
+    const pair = `${t} ${tokens[i + 1] ?? ""}`;
+    const width = Object.hasOwn(LOCAL, pair) ? 2 : 1;
+    const local = LOCAL[width === 2 ? pair : t];
+    if (typeof local === "number") {
+      out.push({ value: local, start: i, end: i + width });
+      i += width;
+      continue;
+    }
     if (/^\d+$/.test(t)) {
       out.push({ value: Number(t), start: i, end: i + 1 });
       i++;

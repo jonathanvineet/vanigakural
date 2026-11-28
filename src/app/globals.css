@@ -1,26 +1,66 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --ink: #183037;
+  --muted: #4c6265;
+  --paper: #f4f7f5;
+  --line: #ccd9d4;
+  --green: #17493b;
+  --warning: #8b370e;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+body { background: var(--paper); color: var(--ink); font-family: "Segoe UI", system-ui, sans-serif; }
+::selection { background: #bde5d3; color: var(--ink); }
+:focus-visible { outline: 3px solid #237d68; outline-offset: 3px; }
+.sg-shell { max-width: 1120px; margin-inline: auto; padding: 0 clamp(1rem, 4vw, 2.5rem) 3rem; }
+.sg-top, .sg-heading { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+.sg-top { padding: 1rem 0; border-bottom: 1px solid var(--line); }
+.sg-top > div, .sg-top label { display: flex; align-items: center; flex-wrap: wrap; gap: .65rem; }
+.sg-top span, .sg-heading p, .sg-row p, .sg-log small { color: var(--muted); }
+.sg-brand { font-size: 1.25rem; font-weight: 800; letter-spacing: -.03em; }
+.sg-heading { padding: 1.65rem 0 1.25rem; }
+.sg-heading h1, .sg-shell > h1 { font-size: clamp(1.8rem, 4.5vw, 3rem); letter-spacing: -.035em; line-height: 1.1; font-weight: 750; margin-bottom: .35rem; }
+.sg-shell h2 { font-size: 1.2rem; font-weight: 720; letter-spacing: -.02em; margin-bottom: .75rem; }
+.sg-shell h3 { font-weight: 700; }
+.sg-shell button, .sg-shell select, .sg-shell input { min-height: 44px; border-radius: 8px; border: 1px solid #91aaa1; background: white; color: var(--ink); padding: .45rem .8rem; }
+.sg-shell button { cursor: pointer; font-weight: 650; }
+.sg-shell button:hover:not(:disabled) { background: #e4f0ea; }
+.sg-shell button:disabled { opacity: .58; cursor: not-allowed; }
+.sg-shell .sg-primary { background: var(--green); color: white; border-color: var(--green); }
+.sg-shell .sg-primary:hover:not(:disabled) { background: #22634f; }
+.sg-grid, .sg-ledgers { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.sg-outlook, .sg-entry { border-radius: 14px; padding: clamp(1rem, 3vw, 1.75rem); }
+.sg-outlook { background: #153d38; color: #fff; align-self: stretch; }
+.sg-outlook h2, .sg-outlook p { color: #dbf3e8; }
+.sg-outlook-risk { background: #592d1b; }
+.sg-outlook-risk h2, .sg-outlook-risk p { color: #ffe2cb; }
+.sg-outlook .sg-outlook-title { color: white; font-size: clamp(1.6rem, 3.5vw, 2.6rem); letter-spacing: -.035em; font-weight: 750; line-height: 1.12; margin: .95rem 0 .55rem; text-wrap: balance; }
+.sg-shortfall { border-top: 1px solid #c18a6d; margin-top: 1rem; padding-top: .75rem; }
+.sg-entry { border: 1px solid var(--line); background: white; }
+.sg-actions { display: flex; gap: .5rem; flex-wrap: wrap; }
+.sg-form { margin-top: .85rem; }
+.sg-form label { display: block; margin-bottom: .35rem; font-weight: 620; }
+.sg-form > div { display: flex; gap: .45rem; }
+.sg-form input { min-width: 0; flex: 1; }
+.sg-form input::placeholder { color: #596c68; }
+.sg-response { display: grid; gap: .45rem; margin: .7rem 0; overflow-wrap: anywhere; }
+.sg-reply { font-weight: 650; }
+.sg-transcript { color: var(--muted); }
+.sg-warning { color: var(--warning); }
+.sg-good { color: #195642; }
+.sg-ledgers { margin-top: 1.5rem; gap: 1.5rem; }
+.sg-row { border-top: 1px solid var(--line); display: flex; gap: .75rem; justify-content: space-between; padding: .75rem 0; }
+.sg-order-meta { text-align: right; flex-shrink: 0; display: flex; flex-direction: column; font-variant-numeric: tabular-nums; }
+.sg-section { margin-top: 1.5rem; }
+.sg-recovery { align-items: start; }
+.sg-recovery ul { padding-left: 1.2rem; list-style: disc; margin-top: .4rem; color: var(--muted); }
+.sg-activity { border-top: 1px solid var(--line); padding-top: 1rem; }
+.sg-activity summary { cursor: pointer; font-weight: 700; margin-bottom: .65rem; }
+.sg-log { border-bottom: 1px solid var(--line); padding: .65rem 0; overflow-wrap: anywhere; }
+.sg-demo { background: #dceee6; padding: .7rem 1rem; margin-bottom: .85rem; border-radius: 8px; font-weight: 650; }
+.sg-shell meter { width: 6rem; vertical-align: middle; accent-color: var(--green); }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@media (max-width: 690px) {
+  .sg-grid, .sg-ledgers { grid-template-columns: minmax(0, 1fr); }
+  .sg-recovery { flex-direction: column; }
 }

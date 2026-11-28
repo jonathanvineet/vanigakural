@@ -53,6 +53,7 @@ export class AppStore {
   }
 
   decide(optionId: RecoveryOption["id"], outcome: "approved" | "rejected", role: Role): Decision {
+    if (role !== "owner") throw new Error("Only the owner can decide on recovery options");
     const sc = this.computed().scenarios.find((s) => s.option.id === optionId);
     if (!sc) throw new Error(`No recovery option ${optionId}`);
     if (outcome === "approved") this.repo.saveState(sc.apply(this.repo.getState()));
