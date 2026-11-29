@@ -17,6 +17,7 @@ export function matchingPos(state: FactoryState, e: Pick<ExtractedEvent, "suppli
 export function applyEvent(state: FactoryState, e: ExtractedEvent, asOf: string = todayIso()): FactoryState {
   const next = clone(state);
   const mat = e.material ? next.materials.find((m) => m.id === e.material) : undefined;
+  if (mat && e.unit && mat.unit !== e.unit) throw new ApplyError(`Expected ${mat.unit} for ${mat.name}`);
 
   switch (e.event_type) {
     case "stock_received": {
@@ -31,7 +32,9 @@ export function applyEvent(state: FactoryState, e: ExtractedEvent, asOf: string 
       mat.on_hand += e.quantity;
       // Received against an open PO from the named supplier: reduce what is still expected.
       if (e.supplier) {
-        const po = matchingPos(next, e)[0];
+        const matches = matchingPos(next, e);
+        if (matches.length > 1) throw new ApplyError("Receipt matches multiple open purchase lines");
+        const po = matches[0];
         if (po) {
           po.quantity = Math.max(0, po.quantity - e.quantity);
           if (po.quantity === 0) po.status = "received";
@@ -42,7 +45,9 @@ export function applyEvent(state: FactoryState, e: ExtractedEvent, asOf: string 
     case "stock_shortage": {
       if (!mat || e.quantity == null) throw new ApplyError("stock_shortage needs material and quantity");
       // A delivery came short: the missing amount will not arrive on the open PO. Without a PO, stock is written down.
-      const po = matchingPos(next, e)[0];
+      const matches = matchingPos(next, e);
+      if (matches.length > 1) throw new ApplyError("Shortage matches multiple open purchase lines");
+      const po = matches[0];
       if (po) po.quantity = Math.max(0, po.quantity - e.quantity);
       else mat.on_hand = Math.max(0, mat.on_hand - e.quantity);
       return next;

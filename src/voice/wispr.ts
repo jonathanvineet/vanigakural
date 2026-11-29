@@ -34,7 +34,8 @@ const FAILURES: Record<number, string> = {
   413: "The recording is too long for Wispr Flow. Keep updates short.",
 };
 
-export async function transcribeWispr(audio: string, signal: AbortSignal, language: InputLanguage | RecognitionSettings = "en") {
+export async function transcribeWispr(audio: string, signal: AbortSignal, language: InputLanguage | RecognitionSettings = "en",
+  dictionary = DICTIONARY_CONTEXT) {
   const mode = recognitionMode(typeof language === "string" ? { mode: language } : language);
   const started = performance.now();
   const send = async () => fetch(`${API}/client_api`, {
@@ -42,7 +43,7 @@ export async function transcribeWispr(audio: string, signal: AbortSignal, langua
     headers: { Authorization: `Bearer ${await token(signal)}`, "Content-Type": "application/json" },
     body: JSON.stringify({
       audio, language: mode.hints,
-      context: { app: { name: "SUPPLYGUARD", type: "ai" }, dictionary_context: DICTIONARY_CONTEXT },
+      context: { app: { name: "SUPPLYGUARD", type: "ai" }, dictionary_context: dictionary },
     }),
   });
   let response = await send();

@@ -1,0 +1,84 @@
+{
+  "factorymaster": [{"idfactorymaster": 1, "factory": "Harbour Precast Works"}],
+  "baymaster": [{"idbaymaster": 1, "idfactorymaster": 1, "bayname": "Casting Bay 1"}],
+  "projectmaster": [
+    {"idProjectCode": 1, "ProjectCode": "WHP1", "ProjectName": "West Harbour Logistics Park"},
+    {"idProjectCode": 2, "ProjectCode": "MYP2", "ProjectName": "Marsh Yard Distribution Centre"}
+  ],
+  "itemmaster": [
+    {"idItem": 11, "ItemName": "OPC cement", "Unit": "kg"},
+    {"idItem": 12, "ItemName": "Manufactured sand", "Unit": "kg"},
+    {"idItem": 13, "ItemName": "20 mm aggregate", "Unit": "kg"},
+    {"idItem": 14, "ItemName": "Fe500 rebar", "Unit": "kg"},
+    {"idItem": 21, "ItemName": "Wall panel", "Unit": "units"},
+    {"idItem": 22, "ItemName": "Deck slab", "Unit": "units"},
+    {"idItem": 23, "ItemName": "Kerb block", "Unit": "units"}
+  ],
+  "ledgermaster": [
+    {"idLedger": 31, "LedgerName": "Bay Cement Supply"},
+    {"idLedger": 32, "LedgerName": "Delta Build Materials"},
+    {"idLedger": 33, "LedgerName": "Ridge Aggregates"},
+    {"idLedger": 34, "LedgerName": "Span Steel Trading"},
+    {"idLedger": 35, "LedgerName": "West Harbour Logistics"},
+    {"idLedger": 36, "LedgerName": "Marsh Yard Developments"}
+  ],
+  "mixdesign": [{"idmixdesign": 41, "mixdesignname": "M40-PRECAST", "concretegrade": "M40"}],
+  "mixdesigndetails": [
+    {"idmixdesign": 41, "iditem": 11, "Unit": "kg", "Quantity/CUM": 350},
+    {"idmixdesign": 41, "iditem": 12, "Unit": "kg", "Quantity/CUM": 720},
+    {"idmixdesign": 41, "iditem": 13, "Unit": "kg", "Quantity/CUM": 1130}
+  ],
+  "elementdwg": [
+    {"dwgid": 51, "idProjectCode": 1, "DwgNo": "WHP-WP-A", "DwgDate": "2026-11-18", "RevNo": 1, "DwgType": "Steel"},
+    {"dwgid": 52, "idProjectCode": 2, "DwgNo": "MYP-DS-A", "DwgDate": "2026-11-19", "RevNo": 1, "DwgType": "Steel"},
+    {"dwgid": 53, "idProjectCode": 2, "DwgNo": "MYP-KB-A", "DwgDate": "2026-11-17", "RevNo": 1, "DwgType": "Steel"}
+  ],
+  "dwgmaterialdata": [
+    {"dwgid": 51, "iditem": 14, "theoqty": 66},
+    {"dwgid": 52, "iditem": 14, "theoqty": 58},
+    {"dwgid": 53, "iditem": 14, "theoqty": 8}
+  ],
+  "openingstock": [
+    {"Date Stock": "2026-11-25", "idItem": 11, "idGodown": 1, "Unit": "kg", "Quantity": 3560},
+    {"Date Stock": "2026-11-25", "idItem": 12, "idGodown": 1, "Unit": "kg", "Quantity": 16500},
+    {"Date Stock": "2026-11-25", "idItem": 13, "idGodown": 1, "Unit": "kg", "Quantity": 28000},
+    {"Date Stock": "2026-11-25", "idItem": 14, "idGodown": 1, "Unit": "kg", "Quantity": 2300}
+  ],
+  "stock_daily": [
+    {"idfactorymaster": 1, "iditem": 11, "StockDate": "2026-11-25", "OpeningQty": 3560, "InQty": 0, "OutQty": 200, "ClosingQty": 3360},
+    {"idfactorymaster": 1, "iditem": 12, "StockDate": "2026-11-25", "OpeningQty": 16500, "InQty": 3500, "OutQty": 500, "ClosingQty": 19500},
+    {"idfactorymaster": 1, "iditem": 13, "StockDate": "2026-11-25", "OpeningQty": 28000, "InQty": 2000, "OutQty": 1200, "ClosingQty": 28800},
+    {"idfactorymaster": 1, "iditem": 14, "StockDate": "2026-11-25", "OpeningQty": 2300, "InQty": 0, "OutQty": 100, "ClosingQty": 2200}
+  ],
+  "order": [
+    {"Orderid": 241, "OrderNo": 241, "OrderDate": "2026-11-12", "InvToId": 35, "VendorId": null, "DeliveryDate": "2026-12-05", "OrderType": "Sales"},
+    {"Orderid": 242, "OrderNo": 242, "OrderDate": "2026-11-15", "InvToId": 36, "VendorId": null, "DeliveryDate": "2026-12-08", "OrderType": "Sales"},
+    {"Orderid": 243, "OrderNo": 243, "OrderDate": "2026-11-15", "InvToId": 36, "VendorId": null, "DeliveryDate": "2026-12-11", "OrderType": "Sales"},
+    {"Orderid": 701, "OrderNo": 701, "OrderDate": "2026-11-20", "InvToId": 31, "VendorId": 31, "DeliveryDate": "2026-11-30", "OrderType": "Purchase"},
+    {"Orderid": 702, "OrderNo": 702, "OrderDate": "2026-11-19", "InvToId": 33, "VendorId": 33, "DeliveryDate": "2026-12-01", "OrderType": "Purchase"},
+    {"Orderid": 703, "OrderNo": 703, "OrderDate": "2026-11-19", "InvToId": 34, "VendorId": 34, "DeliveryDate": "2026-12-02", "OrderType": "Purchase"}
+  ],
+  "orderdetails": [
+    {"idorderdetails": 1, "Orderid": 241, "idItem": 21, "Description": "Precast wall panels", "OrderUnit": "units", "OrderQuantity": 20},
+    {"idorderdetails": 2, "Orderid": 242, "idItem": 22, "Description": "Precast deck slabs", "OrderUnit": "units", "OrderQuantity": 10},
+    {"idorderdetails": 3, "Orderid": 243, "idItem": 23, "Description": "Precast kerb blocks", "OrderUnit": "units", "OrderQuantity": 12},
+    {"idorderdetails": 4, "Orderid": 701, "idItem": 11, "Description": "Bulk OPC cement", "OrderUnit": "kg", "OrderQuantity": 5600},
+    {"idorderdetails": 5, "Orderid": 702, "idItem": 13, "Description": "Coarse aggregate", "OrderUnit": "kg", "OrderQuantity": 8000},
+    {"idorderdetails": 6, "Orderid": 703, "idItem": 14, "Description": "Reinforcing bar", "OrderUnit": "kg", "OrderQuantity": 900}
+  ],
+  "prdnorder": [
+    {"idPrdnorder": 61, "prdnno": 501, "idfactorymaster": 1, "BayId": 1, "PrdnorderDate": "2026-11-24"},
+    {"idPrdnorder": 62, "prdnno": 502, "idfactorymaster": 1, "BayId": 1, "PrdnorderDate": "2026-11-24"},
+    {"idPrdnorder": 63, "prdnno": 500, "idfactorymaster": 1, "BayId": 1, "PrdnorderDate": "2026-11-20"}
+  ],
+  "elementdata": [
+    {"eid": 71, "idProjectCode": 1, "iditem": 21, "ElementID": "WP-TYPE-A", "idmixdesign": 41, "steeldwg": 51, "orderid": 241, "casteddate": null},
+    {"eid": 72, "idProjectCode": 2, "iditem": 22, "ElementID": "DS-TYPE-A", "idmixdesign": 41, "steeldwg": 52, "orderid": 242, "casteddate": null},
+    {"eid": 73, "idProjectCode": 2, "iditem": 23, "ElementID": "KB-TYPE-A", "idmixdesign": 41, "steeldwg": 53, "orderid": 243, "casteddate": "2026-11-21"}
+  ],
+  "prdnorder_breakup": [{"idPrdnorder": 61, "eid": 71}, {"idPrdnorder": 62, "eid": 72}, {"idPrdnorder": 63, "eid": 73}],
+  "plan": [{"PlanID": 81, "PlanType": "Casting", "PlanDate": "2026-11-25", "PlanStartDate": "2026-11-26", "PlanEndDate": "2026-12-08"}],
+  "plandetails": [{"PlanID": 81, "eid": 71, "PlannedDate": "2026-11-26", "Sequence": 1, "bayid": 1}, {"PlanID": 81, "eid": 72, "PlannedDate": "2026-12-02", "Sequence": 2, "bayid": 1}],
+  "mock_element_lots": [{"eid": 71, "volume_m3_per_unit": 0.8, "casting_days": 4}, {"eid": 72, "volume_m3_per_unit": 0.8, "casting_days": 3}, {"eid": 73, "volume_m3_per_unit": 0.12, "casting_days": 1}],
+  "mock_supplier_offers": [{"idLedger": 32, "idItem": 11, "lead_days": 2, "capacity_kg": 6000, "premium_pct": 8}]
+}

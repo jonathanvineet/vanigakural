@@ -3,12 +3,14 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { FormEvent } from "react";
 import { ROLES, type Role, type SttEngine } from "@/contracts";
-import { FACTORY_NAME } from "@/data/seed";
+import { PRECAST_FACTORY } from "@/data/precast/seed";
+import type { Blueprint } from "@/data/onboarding/workspace";
 import { newId } from "@/data/store";
 import { shortDate } from "@/engine/dates";
 import { CONFIG } from "@/config";
 import { getApp, useAppStore, useVoiceSession } from "@/voice/useVoiceSession";
-import { DEMO_STEPS, runDemoStep } from "@/voice/demo";
+import { MANUFACTURING_DEMO_STEPS, PRECAST_DEMO_STEPS, runDemoStep } from "@/voice/demo";
+import { OnboardWorkspace } from "./OnboardWorkspace";
 import { INPUT_LANGUAGES, REPLY_LANGUAGES, matchingVoice, type InputMode, type ReplyLanguage } from "@/voice/languages";
 import { detectSpeechMode, learnFrom, loadSpeakerProfiles, newSpeaker, PROFILE_STORAGE_KEY, suggestedInput, type SpeakerProfile } from "@/voice/profiles";
 import { phrase } from "@/voice/replies";
@@ -35,6 +37,9 @@ export function CommandCentre() {
   const detectedMode = useMemo(() => heard && (heard.engine === "wispr" || heard.engine === "browser")
     ? detectSpeechMode(heard.raw_text, heard.detected_language) : null, [heard]);
   const app = useAppStore();
+  const [onboarding, setOnboarding] = useState(false);
+  const [workspaceMessage, setWorkspaceMessage] = useState("");
+  const onboardButton = useRef<HTMLButtonElement>(null);
   const [text, setText] = useState("");
   const [editing, setEditing] = useState(false);
   const [demo, setDemo] = useState({ running: false, step: 0 });
@@ -58,9 +63,14 @@ export function CommandCentre() {
     window.speechSynthesis?.cancel();
   }, []);
 
-  if (!mounted) return <main className="sg-shell"><h1>{FACTORY_NAME}</h1><p>Loading production plan…</p></main>;
+  if (!mounted) return <main className="sg-shell"><h1>{PRECAST_FACTORY}</h1><p>Loading production plan…</p></main>;
   const risk = app.selectors.getRiskSummary();
   const materials = app.selectors.getMaterials();
+  const orders = app.selectors.getOrders();
+  const workspace = app.workspaces.entries.find((item) => item.id === app.workspaces.active)!;
+  const precast = materials.some((material) => material.id === "cement");
+  const demoSteps = precast ? PRECAST_DEMO_STEPS : MANUFACTURING_DEMO_STEPS;
+  const canDemo = precast || app.suppliers.some((supplier) => supplier.id === "mock_primary_steel");
   const options = app.selectors.getRecoveryOptions();
   const events = app.selectors.getEventLog();
   const total = risk.at_risk_order_ids.length;
@@ -71,6 +81,25 @@ export function CommandCentre() {
   const speechBusy = demo.running || busy || recording;
   const speakerLocked = speechBusy || Boolean(voice.pending);
   const suggestion = active.input === "auto" ? suggestedInput(active) : undefined;
+
+  function createWorkspace(name: string, blueprint: Blueprint) {
+    if (speakerLocked) throw new Error("Finish or discard the current update first.");
+    app.createWorkspace(name, blueprint);
+    resetSpeakerConversation();
+    setDemo({ running: false, step: 0 });
+    setOnboarding(false);
+    setWorkspaceMessage(`${name} is ready with mock orders and stock.`);
+    requestAnimationFrame(() => onboardButton.current?.focus());
+  }
+
+  function switchWorkspace(id: string) {
+    if (speakerLocked || id === workspace.id) return;
+    app.switchWorkspace(id);
+    resetSpeakerConversation();
+    setDemo({ running: false, step: 0 });
+    setWorkspaceMessage("");
+    setOnboarding(false);
+  }
 
   function updateSpeaker(update: (profile: SpeakerProfile) => SpeakerProfile) {
     setSpeakers((current) => ({
@@ -125,18 +154,18 @@ export function CommandCentre() {
     setText("");
     setDemo({ running: true, step: 0 });
     setDemoLead(null);
-    for (let i = 0; i < DEMO_STEPS.length; i++) {
-      await runDemoStep(getApp().controller, i);
+    for (let i = 0; i < demoSteps.length; i++) {
+      await runDemoStep(getApp().controller, i, demoSteps);
       if (run !== demoRun.current) return;
       const lead = getApp().store.risk().warning_lead_days;
       if (lead != null) setDemoLead(lead);
       const reply = getApp().controller.getSnapshot().reply;
       if (reply) speak(reply, true);
       setDemo({ running: true, step: i + 1 });
-      if (i < DEMO_STEPS.length - 1) await new Promise((resolve) => setTimeout(resolve, i === 2 ? 4800 : 3000));
+      if (i < demoSteps.length - 1) await new Promise((resolve) => setTimeout(resolve, i === (precast ? 2 : 0) ? 4800 : 3000));
       if (run !== demoRun.current) return;
     }
-    setDemo({ running: false, step: DEMO_STEPS.length });
+    setDemo({ running: false, step: demoSteps.length });
   }
 
   /** Speak the next ≤35-word part of `reply`. `quiet` skips the missing-voice warning (used by the demo). */
@@ -188,15 +217,28 @@ export function CommandCentre() {
         </select></label>
       </header>
       <div className="sg-heading">
-        <div><h1>{FACTORY_NAME}</h1><p>Illustrative demo data · {date(risk.as_of)} {risk.as_of.slice(0, 4)} · IST</p></div>
-        <button disabled={busy || recording} onClick={demo.running ? stopDemo : () => void startDemo()}>
+        <div><h1>{workspace.name}</h1><p>{workspace.id === "demo" ? "Fictional precast yard" : "Mock workspace"} · {date(risk.as_of)} {risk.as_of.slice(0, 4)} · IST</p></div>
+        <div className="sg-actions">
+        <button ref={onboardButton} disabled={speakerLocked} aria-expanded={onboarding}
+          aria-controls={onboarding ? "sg-onboard" : undefined} onClick={() => { setWorkspaceMessage(""); setOnboarding(!onboarding); }}>Onboard</button>
+        {canDemo && <button disabled={busy || recording || onboarding || (!demo.running && Boolean(voice.pending))} onClick={demo.running ? stopDemo : () => void startDemo()}>
           {demo.running ? "Stop demo" : "Run offline demo"}
-        </button>
+        </button>}
+        </div>
       </div>
+      {app.workspaces.entries.length > 1 && <label className="sg-workspace-picker">Workspace <select value={workspace.id}
+        disabled={speakerLocked} onChange={(event) => switchWorkspace(event.target.value)}>
+        {app.workspaces.entries.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+      </select></label>}
+      {workspaceMessage && <p className="sg-demo" role="status">{workspaceMessage}</p>}
+      {onboarding && <OnboardWorkspace locked={speakerLocked} onCreate={createWorkspace} onClose={() => {
+        setOnboarding(false);
+        onboardButton.current?.focus();
+      }} />}
       {demo.step > 0 && <p className="sg-demo" role="status">
-        {demo.running ? `Demo ${demo.step} of ${DEMO_STEPS.length} · ${DEMO_STEPS[demo.step - 1].label}` : "Offline demo complete"}
+        {demo.running ? `Demo ${demo.step} of ${demoSteps.length} · ${demoSteps[demo.step - 1].label}` : "Offline demo complete"}
       </p>}
-      {!demo.running && demo.step === DEMO_STEPS.length && demoLead != null && <p className="sg-demo sg-demo-result" role="status">
+      {!demo.running && demo.step === demoSteps.length && demoLead != null && <p className="sg-demo sg-demo-result" role="status">
         Warned {demoLead} {demoLead === 1 ? "day" : "days"} before production impact · computed by the engine · illustrative data
       </p>}
       <div className="sg-grid">
@@ -275,7 +317,7 @@ export function CommandCentre() {
           <form className="sg-form" onSubmit={submit}>
             <label htmlFor="sg-update">{editing ? "Edit transcript" : "Or type your update"}</label>
             <div><input id="sg-update" value={text} maxLength={1000} onChange={(event) => setText(event.target.value)}
-              disabled={demo.running || recording || busy} placeholder="Aluminium sheets will arrive three days late" />
+              disabled={demo.running || recording || busy} placeholder={precast ? "Cement is three days late" : "40 kg steel coil received"} />
             <button disabled={!text.trim() || demo.running || recording || busy}>{editing ? "Check edit" : "Send"}</button></div>
           </form>
           <div className="sg-response" aria-live="polite">
@@ -314,22 +356,40 @@ export function CommandCentre() {
       </div>
       <div className="sg-ledgers">
         <section aria-labelledby="orders"><h2 id="orders">Customer orders <small className="sg-illustrative">Illustrative demo data</small></h2>
-          {risk.orders.map((order) => <article className="sg-row" key={order.order_id}>
-            <div><h3>{order.order_id}</h3><p>{order.reason}</p></div>
+          {risk.orders.map((order) => {
+            const lot = orders.find((item) => item.id === order.order_id);
+            return <article className="sg-row" key={order.order_id}>
+            <div><h3>{order.order_id} · {lot?.product}</h3>
+              {lot && <p>{[`${lot.quantity} units`, lot.production_batch, lot.bay].filter(Boolean).join(" · ")}</p>}
+              {lot?.project && <p>{lot.project}</p>}<p>{order.reason}</p></div>
             <div className="sg-order-meta"><strong className={order.status === "at_risk" ? "sg-warning" : "sg-good"}>
               {order.status === "at_risk" ? "At risk" : "On track"}</strong>
               <span>Due {date(order.due_date)}</span><span>Finish {date(order.projected_finish)}</span></div>
-          </article>)}
+          </article>; })}
         </section>
         <section aria-labelledby="stock"><h2 id="stock">Material position <small className="sg-illustrative">Illustrative demo data</small></h2>
-          {risk.materials.map((m) => <article className="sg-row" key={m.material_id}>
-            <div><h3>{materials.find(({ id }) => id === m.material_id)?.name}</h3>
-              <p>{m.on_hand} on hand · {m.required_open_orders} needed</p>
-              <p>{m.incoming_in_time} incoming in time · {m.incoming_late} late</p></div>
-            {m.shortfall > 0 && <strong className="sg-warning">{m.shortfall} short</strong>}
-          </article>)}
+          {risk.materials.map((m) => {
+            const material = materials.find(({ id }) => id === m.material_id);
+            return <article className="sg-row" key={m.material_id}>
+              <div><h3>{material?.name}</h3>
+                <p>{m.on_hand.toLocaleString("en-IN")} {material?.unit} on hand · {m.required_open_orders.toLocaleString("en-IN")} needed</p>
+                <p>{m.incoming_in_time.toLocaleString("en-IN")} incoming in time · {m.incoming_late.toLocaleString("en-IN")} late</p></div>
+              {m.shortfall > 0 && <strong className="sg-warning">{m.shortfall.toLocaleString("en-IN")} {material?.unit} short</strong>}
+            </article>;
+          })}
         </section>
       </div>
+      <details className="sg-section sg-activity">
+        <summary>Open supplier deliveries ({app.purchaseOrders.filter((po) => po.status === "open").length})</summary>
+        {app.purchaseOrders.filter((po) => po.status === "open").map((po) => {
+          const material = materials.find((item) => item.id === po.material_id);
+          const supplier = app.suppliers.find((entry) => entry.id === po.supplier_id)?.name;
+          return <article className="sg-row" key={po.id}>
+            <div><h3>{po.id} · {supplier}</h3><p>{po.quantity.toLocaleString("en-IN")} {material?.unit} · {material?.name}</p></div>
+            <div className="sg-order-meta"><span>Promised {date(po.due_date)}</span><strong>Expected {date(po.expected_date)}</strong></div>
+          </article>;
+        })}
+      </details>
       {options.length > 0 && <section className="sg-section" aria-labelledby="recovery"><h2 id="recovery">Recovery options <small className="sg-illustrative">Illustrative · engine-simulated</small></h2>
         {options.map((option) => <article className="sg-row sg-recovery" key={option.id}>
           <div><h3>{option.id}. {option.title}</h3>

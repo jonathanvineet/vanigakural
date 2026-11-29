@@ -18,7 +18,8 @@ export function riskSummary(state: FactoryState, risk: RiskResult): string {
     .map((o) => `${o.order_id}${o.late_by_days ? `, ${numberToWords(o.late_by_days)} day${o.late_by_days > 1 ? "s" : ""} late` : ""}`)
     .join(", and ");
   const short = risk.materials.find((m) => m.shortfall > 0);
-  const name = short && state.materials.find((m) => m.id === short.material_id)!.name.split(" ")[0];
+  const material = short && state.materials.find((m) => m.id === short.material_id);
+  const name = material?.unit === "kg" ? material.name : material?.name.split(" ")[0];
   return `${at.length === 1 ? "One order is" : `${numberToWords(at.length)} orders are`} at risk: ${list}.` +
-    (short ? ` ${name} shortfall is ${numberToWords(short.shortfall)} units.` : "");
+    (short ? ` ${name} shortfall is ${numberToWords(short.shortfall)} ${material?.unit === "kg" ? "kilograms" : "units"}.` : "");
 }

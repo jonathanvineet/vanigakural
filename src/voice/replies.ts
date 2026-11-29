@@ -15,16 +15,19 @@ export function localDate(language: ReplyLanguage, date: string) {
 }
 
 export function materialName(language: ReplyLanguage, state: FactoryState, id: MaterialId) {
-  return language === "en" ? state.materials.find((material) => material.id === id)?.name ?? id : MATERIAL_NAMES[id][language];
+  return (language === "en" ? undefined : MATERIAL_NAMES[id]?.[language]) ??
+    state.materials.find((material) => material.id === id)?.name ?? id;
 }
 
 export function supplierName(language: ReplyLanguage, state: FactoryState, id: SupplierId) {
-  return language === "en" ? state.suppliers.find((supplier) => supplier.id === id)?.name ?? id : SUPPLIER_NAMES[id][language];
+  return (language === "en" ? undefined : SUPPLIER_NAMES[id]?.[language]) ??
+    state.suppliers.find((supplier) => supplier.id === id)?.name ?? id;
 }
 
 export function localizedReadback(language: ReplyLanguage, event: ExtractedEvent, state: FactoryState, today: string) {
   if (language === "en" || !event.material || event.quantity == null) return readback(event, state, today);
-  const amount = `${event.quantity} ${materialName(language, state, event.material)}`;
+  const unit = event.unit === "kg" ? phrase(language, "", " கிலோ", " किलो") : "";
+  const amount = `${event.quantity}${unit} ${materialName(language, state, event.material)}`;
   const supplier = event.supplier ? supplierName(language, state, event.supplier) : null;
   const from = supplier ? phrase(language, "", `${supplier} நிறுவனத்திடமிருந்து `, `${supplier} से `) : "";
   let description: string;
@@ -49,7 +52,8 @@ export function localizedRisk(language: ReplyLanguage, state: FactoryState, risk
   const alert = phrase(language, "", `ஆபத்தில் உள்ள ஆர்டர்கள்: ${orders}.`, `खतरे में ऑर्डर: ${orders}।`);
   if (!short) return alert;
   const material = materialName(language, state, short.material_id);
-  return alert + phrase(language, "", ` ${short.shortfall} ${material} குறைவாக உள்ளன.`, ` ${short.shortfall} ${material} कम हैं।`);
+  const unit = state.materials.find((item) => item.id === short.material_id)?.unit === "kg" ? phrase(language, "", " கிலோ", " किलो") : "";
+  return alert + phrase(language, "", ` ${short.shortfall}${unit} ${material} குறைவாக உள்ளன.`, ` ${short.shortfall}${unit} ${material} कम हैं।`);
 }
 
 export function localizedOptions(language: ReplyLanguage, options: RecoveryOption[]) {

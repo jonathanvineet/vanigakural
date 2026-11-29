@@ -4,7 +4,7 @@ A voice-first, mobile-first prototype that warns small Indian component manufact
 
 Built for "India Runs on Voice" (Scaler × Wispr Flow), Track 04: Livelihoods and small business.
 
-> All data is **illustrative demo data** for a fictional factory (Ambattur Components).
+> All data is **illustrative demo data** for Harbour Precast Works, a fictional precast yard.
 
 ## Run the judge build
 
@@ -35,7 +35,17 @@ npm run typecheck && npm test && npm run lint && npm run build
 
 ## Try the demo
 
-Select **Run offline demo** on the home screen. The demo logs and confirms a rivet receipt, reports the aluminium supplier delay, shows the 180-sheet shortfall and both at-risk orders, and approves the illustrative recovery purchase. To try it manually, type “Aluminium sheets will arrive three days late” as Owner and review the recovery choices. Use the Activity panel to review, export, or reset demo data.
+Select **Run offline demo** on the home screen. The demo confirms a partial rebar delivery, reports a three-day cement delay, shows the 5,040 kg shortfall affecting both casting lots, and approves the illustrative recovery purchase. Try “Bay Cement Supply cement will arrive three days late” as Owner to see the warning manually. Open **Open supplier deliveries** to compare promised dates with current ETAs. Use **Activity** to review, export, or reset the demo.
+
+The [precast data plan](PRECAST_DATA_PLAN.md) explains the schema mapping, assumptions, and how to export the same mock rows to SQL.
+
+## Onboard a mock workspace
+
+Select **Onboard** and choose a SQL schema export or JSON schema manifest. Review the matched tables, name the workspace, and create it. Use **Try sample schema** to preview an example without a file. Onboarding stays in the browser and uses fictional orders and inventory. The default demo remains available in the **Workspace** selector. See the [onboarding plan](ONBOARDING_PLAN.md) for formats and supported mappings.
+
+## Live ERP orders
+
+The optional `GET /api/erp/orders` endpoint supports a server-configured read-only ERP adapter. See [ERP integration](ERP_INTEGRATION.md) for configuration, response mapping, and vendor-specific adapter requirements.
 
 ## Speech languages
 
@@ -45,7 +55,7 @@ After three matching usable recordings, Auto remembers a usual input mode. If th
 
 Choose **Reply in** independently for each speaker. The app renders confirmations, risk summaries, and recovery replies in Indian English, Tamil, or Hindi. Select **Listen** to hear the reply using a matching browser voice. If that voice is unavailable, the same reply remains visible.
 
-To try Tamil without credentials, select Tamil replies, type `௫௦ எம் ௬ ரிவெட்டுகள் வந்தன`, check the readback, then type `ஆம்`. You can also answer `இல்லை` to discard. For Hindi, try `५० एम६ रिवेट मिले`, then `हाँ` or `नहीं`. Use the material quantity you actually intend to record.
+To try Tamil without credentials, select Tamil replies, type `௫௦ கிலோ சிமெண்ட் வந்தது`, check the readback, then type `ஆம்` to save or `இல்லை` to discard. For Hindi, try `५० किलो सीमेंट मिला`, then `हाँ` or `नहीं`.
 
 ## Known limits
 - One seeded factory with local browser storage. Approvals simulate a plan change and log the decision.

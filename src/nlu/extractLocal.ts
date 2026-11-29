@@ -1,12 +1,11 @@
 // Deterministic local extractor: regex + number words + fuzzy match. Works offline.
 // Used when the LLM/network fails and for the scripted demo. Never computes risk.
-import type { ExtractedEvent, EventType, Language, OrderId } from "@/contracts";
+import type { ExtractedEvent, EventType, FactoryState, Language, OrderId } from "@/contracts";
 import { findNumbers, normalizeDigits, tokenize, type NumberSpan } from "./numbers";
 import { bestMatch, isConfident } from "./fuzzy";
-import { MATERIAL_CATALOG, ORDER_CATALOG, SUPPLIER_CATALOG } from "./catalog";
+import { factoryCatalog, MATERIAL_CATALOG, MATERIAL_UNITS, ORDER_CATALOG, SUPPLIER_CATALOG } from "./catalog";
 import { isMonthToken, resolveDate } from "./dates";
 import { todayIso } from "@/data/clock";
-import { createSeed } from "@/data/seed";
 
 const YES = new Set(["yes", "yeah", "yep", "yup", "ok", "okay", "haan", "han", "ha", "haa", "ji", "sari", "seri", "aama", "aamaa", "aam", "correct", "save", "confirm", "sure", "ஆமா", "ஆம்", "சரி", "हाँ", "हां"]);
 const NO = new Set(["no", "nope", "nahi", "nahin", "na", "illa", "illai", "vendam", "venam", "cancel", "wrong", "இல்லை", "வேண்டாம்", "नहीं"]);
@@ -15,7 +14,7 @@ const KW: Record<Exclude<EventType, "confirmation" | "unknown">, RegExp> = {
   supplier_delay: /\b(late|delay|delayed|behind|der|deri|thamadham|thaamatham|postpone|postponed)\b|தாமத|देर|देरी/,
   stock_shortage: /\b(missing|short|shortage|less|kam|kami|kammi|kuraivu|kuraiva)\b|குறைவு|कम/,
   material_used: /\b(used|use|consumed|utilised|utilized|istemal|lagaya|lagaye|payanpaduthinom)\b|இ?பயன்படுத்தி|इस्तेमाल|उपयोग/,
-  stock_received: /\b(received|receive|arrived|arrive|came|come|got|delivered|delivery|aaya|aaye|aayi|aayenge|aayega|aa|varum|vandhuchu|vanthuchu|vanthathu|vandhathu)\b|வரும்|வந்தது|வந்தன|வந்துச்சு|கிடைத்த|आया|आई|आए|आएँगे|आएगा|आएँगी|आएंगी|मिले|मिली/,
+  stock_received: /\b(received|receive|arrived|arrive|came|come|got|delivered|delivery|aaya|aaye|aayi|aayenge|aayega|aa|varum|vandhuchu|vanthuchu|vanthathu|vandhathu)\b|வரும்|வந்தது|வந்தன|வந்துச்சு|கிடைத்த|आया|आई|आए|आएँगे|आएगा|आएँगी|आएंगी|मिला|मिले|मिली/,
   query: /^(which|what|how|when|is|are|do|does|kitna|kitne|kaun|enna|evlo|evvalavu|yenna)\b|\?$/,
 };
 
@@ -25,6 +24,7 @@ const STOCK_EVENTS: EventType[] = ["stock_received", "stock_shortage", "material
 export const STOCK_QUESTION = /\b(how much|how many|kitna|kitne|evlo|evvalavu)\b|எத்தனை|எவ்வளவு|कितने|कितनी|कितना/;
 const RISK_QUESTION = /(?:ஆர்டர்|ஆணை).*(?:ஆபத்த|தாமத)|(?:ऑर्डर|आदेश).*(?:जोखिम|खतरे)|\b(which|what).*(risk|late)\b/;
 const DAY = /^(days?|நாள்|நாட்கள்|naal|naatkal|din|दिन|दिनों)$/;
+export const NON_KG_WEIGHT = /\b(?:tonnes?|tons?|bags?|sacks?|grams?|pounds?|lbs?)\b|டன்|மூட்டை|टन|बोरी/u;
 
 export function detectLanguage(text: string, tokens: string[]): Language {
   const ta = /[஀-௿]/.test(text), hi = /[ऀ-ॿ]/.test(text), latin = /[a-z]/i.test(text);
@@ -35,10 +35,10 @@ export function detectLanguage(text: string, tokens: string[]): Language {
   return translit ? "mixed" : "en";
 }
 
-function findOrderId(text: string): OrderId | null {
+function findOrderId(text: string, orders: OrderId[]): OrderId | null {
   const m = text.match(/\b(?:ord(?:er)?)[\s\-#]*(\d{3})\b/i);
   const id = m ? (`ORD-${m[1]}` as OrderId) : null;
-  return id && ORDER_CATALOG.includes(id) ? id : null;
+  return id && orders.includes(id) ? id : null;
 }
 
 function classify(text: string, tokens: string[]): { type: EventType; confirmation: ExtractedEvent["confirmation"] } {
@@ -66,7 +66,8 @@ function classify(text: string, tokens: string[]): { type: EventType; confirmati
   return { type: "unknown", confirmation: null };
 }
 
-export function extractLocal(text: string, today = todayIso()): ExtractedEvent {
+export function extractLocal(text: string, today = todayIso(), state?: FactoryState): ExtractedEvent {
+  const catalog = state ? factoryCatalog(state) : { materials: MATERIAL_CATALOG, suppliers: SUPPLIER_CATALOG, orders: ORDER_CATALOG, units: MATERIAL_UNITS };
   const raw = normalizeDigits(text.trim()).replace(/(?:எம்|एम|\bm)\s+6\b/gi, (id) => id.replace(/\s+/g, ""));
   const lower = raw.toLowerCase();
   const tokens = tokenize(raw);
@@ -75,11 +76,11 @@ export function extractLocal(text: string, today = todayIso()): ExtractedEvent {
   let { type } = classified;
   const { confirmation } = classified;
 
-  const order_id = findOrderId(raw);
+  const order_id = findOrderId(raw, catalog.orders);
   // Ignore order-id tokens when looking for quantities.
   const orderTok = new Set(tokens.filter((t) => /^ord(er)?-?\d{3}$/.test(t)));
   const spans: NumberSpan[] = findNumbers(tokens).filter((s) => !(s.end - s.start === 1 && orderTok.has(tokens[s.start])))
-    .filter((s) => !(s.start > 0 && /^(ord|order)$/.test(tokens[s.start - 1])));
+    .filter((s) => !(s.start > 0 && /^(ord|order)$/.test(tokens[s.start - 1])) && tokens[s.end] !== "mm");
 
   // "three days late" / "late by 3 days" → delay_days, removed from quantity candidates
   let delay_days: number | null = null;
@@ -102,8 +103,8 @@ export function extractLocal(text: string, today = todayIso()): ExtractedEvent {
   // Event verbs and stopwords never count as names ("arrived" ≈ "rivet" otherwise).
   const isKeyword = (t: string) => Object.values(KW).some((re) => re.test(t)) || STOPWORDS.has(t) || YES.has(t) || NO.has(t);
   const matTokens = tokens.filter((t) => t.length >= 2 && !isKeyword(t));
-  const matHit = bestMatch(matTokens, MATERIAL_CATALOG, 0.75);
-  const supHit = bestMatch(matTokens, SUPPLIER_CATALOG, 0.75);
+  const matHit = bestMatch(matTokens, catalog.materials, 0.75);
+  const supHit = bestMatch(matTokens, catalog.suppliers, 0.75);
   const material = matHit?.id ?? null;
   const supplier = supHit?.id ?? null;
   if (type === "unknown" && material && quantity != null && tokens.length <= 4) type = "stock_received";
@@ -113,6 +114,10 @@ export function extractLocal(text: string, today = todayIso()): ExtractedEvent {
   let date = resolveDate(raw, today);
 
   if (STOCK_EVENTS.includes(type)) {
+    if (material && catalog.units.get(material) === "kg" && NON_KG_WEIGHT.test(lower)) {
+      quantity = null; // A tonne/bag is never silently interpreted as a kilogram.
+      needs.push("unit");
+    }
     if (quantity == null) needs.push("quantity");
     if (!material) needs.push("material");
     if (!date) date = today;
@@ -130,7 +135,7 @@ export function extractLocal(text: string, today = todayIso()): ExtractedEvent {
   else if (needs.length) confidence = 0.7;
   if (tokens.length === 0) confidence = 0;
 
-  const unit = material ? createSeed().materials.find((m) => m.id === material)!.unit : null;
+  const unit = material ? catalog.units.get(material) ?? null : null;
 
   return {
     event_type: type,

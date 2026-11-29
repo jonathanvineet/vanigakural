@@ -41,6 +41,18 @@ body { background: var(--paper); color: var(--ink); font-family: "Segoe UI", sys
 .sg-languages { display: flex; flex-wrap: wrap; gap: .65rem; margin-bottom: .85rem; }
 .sg-languages label { display: grid; gap: .25rem; flex: 1 1 9rem; min-width: 0; font-weight: 620; }
 .sg-languages select { width: 100%; }
+.sg-onboard { margin-bottom: 1rem; max-width: 46rem; }
+.sg-onboard-header { display: flex; justify-content: space-between; align-items: start; gap: 1rem; }
+.sg-onboard .sg-form > p { margin: .55rem 0; color: var(--muted); }
+.sg-onboard input { max-width: 100%; width: 100%; }
+.sg-onboard input::file-selector-button { margin-inline-end: .65rem; cursor: pointer; }
+.sg-onboard p.sg-warning { color: var(--warning); }
+.sg-form > .sg-schema-preview { display: block; margin: .8rem 0; overflow-wrap: anywhere; }
+.sg-schema-preview dl { margin: .65rem 0; }
+.sg-schema-preview dl > div { display: grid; grid-template-columns: 1fr 1fr; gap: .45rem; border-top: 1px solid var(--line); padding: .4rem 0; }
+.sg-schema-preview dd { color: var(--muted); }
+.sg-workspace-picker { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; margin: 0 0 .9rem; }
+.sg-workspace-picker select { max-width: 100%; }
 .sg-speaker { display: flex; flex-wrap: wrap; gap: .5rem .85rem; align-items: center; }
 .sg-speaker label { display: flex; align-items: center; gap: .55rem; min-width: 0; font-weight: 620; }
 .sg-speaker select { min-width: 0; max-width: 100%; }

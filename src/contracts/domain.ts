@@ -17,6 +17,11 @@ export interface Order {
   material_id: MaterialId;
   material_required: number;
   production_days: number;
+  /** Additional inputs required in parallel with the primary material. */
+  components?: { material_id: MaterialId; quantity: number }[];
+  project?: string;
+  production_batch?: string;
+  bay?: string;
 }
 
 export interface Supplier {
@@ -28,6 +33,7 @@ export interface Supplier {
   lead_time_days?: number;
   max_supply?: number;
   price_delta_pct?: number;
+  materials?: MaterialId[];
 }
 
 export interface PurchaseOrder {

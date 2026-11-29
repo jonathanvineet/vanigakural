@@ -1,6 +1,11 @@
 # DECISIONS
 
+
 One line each: date: decision (reason).
+
+- 2026-11-28: Add browser-local schema onboarding with validated mock workspace blueprints and workspace-scoped stock, activity and speech vocabulary. Widen event IDs for generated mock catalog entries. Keep uploaded files outside persisted state.
+
+- 2026-11-28: Extend the event enums and order inputs for the fictional casting yard. Keep the aluminium fixture for regression and use a separate browser storage key for the new yard. See [PRECAST_DATA_PLAN.md](PRECAST_DATA_PLAN.md).
 
 - 2026-11-27: `ROUND2_BRIEF.md` missing at start, so only M0 was built (the build prompt says not to guess the brief).
 - 2026-11-27: Next.js 15.5 + React 19 + Tailwind 4 via create-next-app. Vitest 5 for unit tests (fast, no config overhead).

@@ -3,6 +3,7 @@ import type { Decision, ExtractedEvent, LoggedEvent, RecoveryOption, RiskResult,
 import { applyEvent, buildRecoveryScenarios, simulate, type Scenario } from "@/engine";
 import type { Repository } from "./repository";
 import { todayIso } from "./clock";
+import type { Blueprint } from "./onboarding/workspace";
 
 let seq = 0;
 export const newId = (prefix: string) => `${prefix}-${Date.now().toString(36)}-${(seq++).toString(36)}`;
@@ -32,6 +33,12 @@ export class AppStore {
   recoveryOptions(): RecoveryOption[] { return this.computed().scenarios.map((s) => s.option); }
   events(): LoggedEvent[] { return this.repo.getEvents(); }
   decisions(): Decision[] { return this.repo.getDecisions(); }
+  workspaces() { return this.repo.workspaces(); }
+  createWorkspace(name: string, blueprint: Blueprint) {
+    this.repo.createWorkspace({ id: newId("workspace"), name, blueprint });
+    this.changed();
+  }
+  switchWorkspace(id: string) { this.repo.switchWorkspace(id); this.changed(); }
 
   selectors: Selectors = {
     getRiskSummary: () => this.risk(),

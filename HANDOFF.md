@@ -8,6 +8,12 @@ _Updated 29 Nov 2026 (code review pass). Nothing committed: Vineet commits and p
 
 The dashboard exposes order risk, materials, recovery outcomes, role selection, inventory confirmation, transcript edits, activity export and reset. The offline scripted demo submits the same events through the controller and labels every transcript as Demo.
 
+The default scenario is now Harbour Precast Works. Mock project, casting plan, order, inventory, recipe, drawing and supplier rows are in `src/data/precast/rows.json`. The projection and SQL export are documented in `PRECAST_DATA_PLAN.md`. The app uses a separate browser storage key and the previous aluminium scenario remains available to regression tests.
+
+**Onboard** builds a separate browser-local mock workspace from SQL table definitions or a JSON schema manifest. Precast and general manufacturing layouts are supported. Review matched tables and fictional record counts before creating the workspace. The importer does not execute the dump or save its rows. See `ONBOARDING_PLAN.md` for supported mappings and the sample.
+
+`GET /api/erp/orders` is an optional, authenticated read endpoint. The REST adapter uses a server-configured URL and field mapping to fetch orders at request time. Vendor adapters can implement the same contract. The tests use mocked ERP responses. Live verification requires the selected ERP and its read-only access details. See `ERP_INTEGRATION.md`.
+
 ## Voice and extraction
 
 The Wispr adapter records bounded audio, encodes mono 16 kHz PCM WAV, and uses a server-minted client JWT with refresh and one retry on 401. Missing Wispr configuration offers browser speech when supported. Failed recordings can be retried, followed by browser speech or typing. The typed and scripted paths work with no provider keys.
@@ -20,9 +26,9 @@ Auto is the default input mode. Named speaker profiles are local to the browser 
 
 ## Verified
 
-- Typecheck, lint, and 111 automated tests passed. Fixtures cover native and mixed extraction, confirmations and corrections, recovery decisions, voice selection, and speaker profile learning and persistence. Provider tests use mocks.
+- Typecheck, lint, and 121 automated tests passed with the optional supplied-dump check enabled. The onboarding checks cover file validation, schema matching, separate workspace persistence and the generated manufacturing workflow. Provider tests use mocks.
 - Compose built and started on port 3000 with no `.env` or `.env.local`. The homepage and its stylesheet returned HTTP 200, and the Wispr status endpoint reported that it was unconfigured.
-- Reviewed the rendered Compose dashboard at 390 px and 1280 px. The automated full demo shows the 180-sheet shortfall and the four-day warning, then restores both orders to on track after Option A.
+- Reviewed the precast dashboard at 390 px and 1280 px in the local dev build. The automated demo shows a 5,040 kg cement shortfall before Option A brings both lots back on track.
 
 ## Review pass, 29 Nov
 - Wispr client verified against the docs: warm-up call added, one retry on 5xx, clear 400/413 messages.

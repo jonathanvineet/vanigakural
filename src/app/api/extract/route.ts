@@ -6,10 +6,12 @@ import { MATERIAL_CATALOG, SUPPLIER_CATALOG, ORDER_CATALOG } from "@/nlu/catalog
 
 const input = z.object({ text: z.string().trim().min(1).max(1000) });
 const schema = z.toJSONSchema(ExtractedEventSchema, {
+  io: "input",
   override: ({ jsonSchema }) => {
     delete jsonSchema.minimum;
     delete jsonSchema.maximum;
     delete jsonSchema.pattern;
+    delete jsonSchema.maxLength;
   },
 });
 delete schema.$schema;

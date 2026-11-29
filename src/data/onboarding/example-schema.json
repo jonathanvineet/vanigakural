@@ -1,0 +1,10 @@
+{
+  "tables": [
+    {"name": "sales_orders", "columns": ["order_id", "delivery_date"]},
+    {"name": "materials", "columns": ["material_id", "name", "unit"]},
+    {"name": "inventory_balances", "columns": ["material_id", "on_hand"]},
+    {"name": "purchase_orders", "columns": ["purchase_order_id", "supplier_id", "expected_delivery_date"]},
+    {"name": "bom_items", "columns": ["component_id", "quantity_per_unit"]},
+    {"name": "production_batches", "columns": ["batch_id", "order_id"]}
+  ]
+}
