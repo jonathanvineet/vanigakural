@@ -24,3 +24,7 @@ One line each: date: decision (reason).
 - 2026-11-27: "N days late" never sets `date` (chrono would read it as "in N days").
 - 2026-11-27: Event verbs and stopwords are excluded from fuzzy name matching ("arrived" scored 0.79 against "rivet").
 - 2026-11-27: A new update while a readback is unanswered marks the old one `rejected`; it is never saved.
+- 2026-11-29: Wispr client checked against api-docs.wisprflow.ai: `app.type: "ai"` is valid; `properties` omitted (deprecated, ignored when `context` is sent). Added the documented warm-up (`GET /dash/warmup_dash`, no auth, at most once per 60 s, when recording starts with a key set), one retry on 5xx, and specific 400/413 messages.
+- 2026-11-29: `/api/extract` checked against the Claude API docs: `output_config.format` json_schema needs no beta header; numeric limits are unsupported in the schema, so stripping `minimum`/`maximum` and re-validating with Zod is correct. Kept raw `fetch` rather than adding `@anthropic-ai/sdk` on submission day; switch to the SDK after the hackathon.
+- 2026-11-29: Spoken replies are split into ≤35-word parts at sentence ends (`src/voice/speech.ts`). "Listen" plays one part per press. The demo auto-speaks the first part of each reply when a matching voice exists.
+- 2026-11-29: The demo ends on a computed "Warned N days before production impact" card (N = engine `warning_lead_days` at the at-risk step, currently 4).

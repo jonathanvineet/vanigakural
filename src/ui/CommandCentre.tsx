@@ -12,6 +12,7 @@ import { DEMO_STEPS, runDemoStep } from "@/voice/demo";
 import { INPUT_LANGUAGES, REPLY_LANGUAGES, matchingVoice, type InputMode, type ReplyLanguage } from "@/voice/languages";
 import { detectSpeechMode, learnFrom, loadSpeakerProfiles, newSpeaker, PROFILE_STORAGE_KEY, suggestedInput, type SpeakerProfile } from "@/voice/profiles";
 import { phrase } from "@/voice/replies";
+import { speechChunks } from "@/voice/speech";
 
 const labels: Record<SttEngine, string> = {
   wispr: "Wispr Flow", browser: "Browser speech", typed: "Typed", scripted: "Demo",
@@ -40,6 +41,10 @@ export function CommandCentre() {
   const demoRun = useRef(0);
   const speechTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [speechError, setSpeechError] = useState<string | null>(null);
+  // Which capped part of the current reply "Listen" plays next (reset when the reply changes).
+  const [speechPart, setSpeechPart] = useState({ reply: "", next: 0 });
+  // Warning lead captured when the demo reaches the at-risk step; shown on the final card.
+  const [demoLead, setDemoLead] = useState<number | null>(null);
 
   useEffect(() => { getApp().controller.setReplyLanguage(active.reply); }, [active.reply]);
   useEffect(() => {
@@ -119,9 +124,14 @@ export function CommandCentre() {
     setEditing(false);
     setText("");
     setDemo({ running: true, step: 0 });
+    setDemoLead(null);
     for (let i = 0; i < DEMO_STEPS.length; i++) {
       await runDemoStep(getApp().controller, i);
       if (run !== demoRun.current) return;
+      const lead = getApp().store.risk().warning_lead_days;
+      if (lead != null) setDemoLead(lead);
+      const reply = getApp().controller.getSnapshot().reply;
+      if (reply) speak(reply, true);
       setDemo({ running: true, step: i + 1 });
       if (i < DEMO_STEPS.length - 1) await new Promise((resolve) => setTimeout(resolve, i === 2 ? 4800 : 3000));
       if (run !== demoRun.current) return;
@@ -129,10 +139,15 @@ export function CommandCentre() {
     setDemo({ running: false, step: DEMO_STEPS.length });
   }
 
-  function speak(reply: string) {
+  /** Speak the next ≤35-word part of `reply`. `quiet` skips the missing-voice warning (used by the demo). */
+  function speak(reply: string, quiet = false) {
     const speech = window.speechSynthesis;
     const preferred = speech && matchingVoice(speech.getVoices(), language);
+    const parts = speechChunks(reply);
+    const index = quiet || speechPart.reply !== reply ? 0 : speechPart.next % parts.length;
+    setSpeechPart({ reply, next: index + 1 });
     if (!preferred) {
+      if (quiet) return;
       setSpeechError(phrase(language, "No matching voice is available on this device. Read the reply above.",
         "இந்தச் சாதனத்தில் தமிழ்க் குரல் கிடைக்கவில்லை. மேலே உள்ள பதிலைப் படிக்கவும்.",
         "इस डिवाइस पर हिन्दी आवाज़ उपलब्ध नहीं है। ऊपर दिया जवाब पढ़ें।"));
@@ -141,7 +156,7 @@ export function CommandCentre() {
     setSpeechError(null);
     speech.cancel();
     if (speechTimer.current) clearTimeout(speechTimer.current);
-    const utterance = new SpeechSynthesisUtterance(reply);
+    const utterance = new SpeechSynthesisUtterance(parts[index] ?? reply);
     utterance.lang = preferred.lang;
     utterance.voice = preferred;
     utterance.onerror = (event) => {
@@ -181,6 +196,9 @@ export function CommandCentre() {
       {demo.step > 0 && <p className="sg-demo" role="status">
         {demo.running ? `Demo ${demo.step} of ${DEMO_STEPS.length} · ${DEMO_STEPS[demo.step - 1].label}` : "Offline demo complete"}
       </p>}
+      {!demo.running && demo.step === DEMO_STEPS.length && demoLead != null && <p className="sg-demo sg-demo-result" role="status">
+        Warned {demoLead} {demoLead === 1 ? "day" : "days"} before production impact · computed by the engine · illustrative data
+      </p>}
       <div className="sg-grid">
         <section className={`sg-outlook ${total ? "sg-outlook-risk" : ""}`} aria-labelledby="outlook">
           <h2 id="outlook">What breaks next?</h2>
@@ -192,6 +210,7 @@ export function CommandCentre() {
             const material = materials.find(({ id }) => id === m.material_id);
             return <p key={m.material_id} className="sg-shortfall"><strong>{m.shortfall} {material?.unit} short</strong> · {material?.name}</p>;
           })}
+          <small className="sg-illustrative">Illustrative demo data</small>
         </section>
         <section className="sg-entry" aria-labelledby="entry">
           <h2 id="entry">Log a factory update</h2>
@@ -248,6 +267,7 @@ export function CommandCentre() {
             </button>
             {(busy || recording) && voice.state !== "EXTRACTING" &&
               <button onClick={voice.cancelTalking}>Cancel</button>}
+            <small className="sg-engine-note">Voice by Wispr Flow</small>
           </div>
           {recording && <div><label>Microphone level <meter min={0} max={1} value={Math.min(1, voice.level * 4)} /></label>
             {voice.tooQuiet && <p role="status">Too quiet. Move closer to the microphone.</p>}</div>}
@@ -261,7 +281,11 @@ export function CommandCentre() {
           <div className="sg-response" aria-live="polite">
             {voice.notice && <p>{voice.notice}</p>}
             {voice.error && <p className="sg-warning">{voice.error.message}</p>}
-            {voice.transcript && <p className="sg-transcript"><strong>{labels[voice.transcript.engine]}</strong> · {voice.transcript.raw_text}
+            {voice.transcript && <p className="sg-transcript"><strong>{labels[voice.transcript.engine]}
+              {voice.transcript.engine === "wispr" && [
+                voice.transcript.latency_ms != null ? ` ${(voice.transcript.latency_ms / 1000).toFixed(1)} s` : "",
+                voice.transcript.detected_language ? ` · ${voice.transcript.detected_language}` : "",
+              ].join("")}</strong> · {voice.transcript.raw_text}
               {detectedMode && <><br />Detected · {INPUT_LANGUAGES[detectedMode].label}</>}
               {voice.transcript.edited_text != null && <><br />Edited · {voice.transcript.edited_text}</>}</p>}
             {voice.reply && voice.reply !== voice.error?.message && <p className="sg-reply" lang={locale}>{voice.reply}</p>}
@@ -278,12 +302,18 @@ export function CommandCentre() {
             }}>Edit transcript</button>}
             {voice.error?.retryable && <button disabled={demo.running || busy || recording} onClick={voice.retry}>Retry</button>}
             {voice.error?.code === "stt_failed" && <button disabled={demo.running || busy || recording} onClick={voice.startBrowserSpeech}>Try browser speech</button>}
-            {voice.reply && !voice.error && <button lang={locale} disabled={recording || busy} onClick={() => speak(voice.reply!)}>{phrase(language, "Listen", "கேட்க", "सुनें")}</button>}
+            {voice.reply && !voice.error && (() => {
+              const parts = speechChunks(voice.reply).length;
+              const next = speechPart.reply === voice.reply ? speechPart.next : 0;
+              const label = phrase(language, "Listen", "கேட்க", "सुनें");
+              return <button lang={locale} disabled={recording || busy} onClick={() => speak(voice.reply!)}>
+                {parts > 1 && next > 0 && next < parts ? `${label} (${next + 1}/${parts})` : label}</button>;
+            })()}
           </div>
         </section>
       </div>
       <div className="sg-ledgers">
-        <section aria-labelledby="orders"><h2 id="orders">Customer orders</h2>
+        <section aria-labelledby="orders"><h2 id="orders">Customer orders <small className="sg-illustrative">Illustrative demo data</small></h2>
           {risk.orders.map((order) => <article className="sg-row" key={order.order_id}>
             <div><h3>{order.order_id}</h3><p>{order.reason}</p></div>
             <div className="sg-order-meta"><strong className={order.status === "at_risk" ? "sg-warning" : "sg-good"}>
@@ -291,7 +321,7 @@ export function CommandCentre() {
               <span>Due {date(order.due_date)}</span><span>Finish {date(order.projected_finish)}</span></div>
           </article>)}
         </section>
-        <section aria-labelledby="stock"><h2 id="stock">Material position</h2>
+        <section aria-labelledby="stock"><h2 id="stock">Material position <small className="sg-illustrative">Illustrative demo data</small></h2>
           {risk.materials.map((m) => <article className="sg-row" key={m.material_id}>
             <div><h3>{materials.find(({ id }) => id === m.material_id)?.name}</h3>
               <p>{m.on_hand} on hand · {m.required_open_orders} needed</p>
@@ -300,7 +330,7 @@ export function CommandCentre() {
           </article>)}
         </section>
       </div>
-      {options.length > 0 && <section className="sg-section" aria-labelledby="recovery"><h2 id="recovery">Recovery options</h2>
+      {options.length > 0 && <section className="sg-section" aria-labelledby="recovery"><h2 id="recovery">Recovery options <small className="sg-illustrative">Illustrative · engine-simulated</small></h2>
         {options.map((option) => <article className="sg-row sg-recovery" key={option.id}>
           <div><h3>{option.id}. {option.title}</h3>
           <p>{option.result.orders.map((order) => `${order.order_id} · ${date(order.projected_finish)} (${order.status === "at_risk" ? "at risk" : "on time"})`).join(" | ")}</p>
@@ -331,6 +361,7 @@ export function CommandCentre() {
           <small>{labels[event.stt_engine]} · {event.extractor} · {event.confirmation_outcome.replaceAll("_", " ")}</small>
         </article>)}
       </details>
+      <footer className="sg-footer">All figures are illustrative demo data for a fictional factory. Nothing is sent to suppliers.</footer>
     </main>
   );
 }

@@ -1,6 +1,6 @@
 # HANDOFF
 
-_Updated 28 Nov 2026._
+_Updated 29 Nov 2026 (code review pass). Nothing committed: Vineet commits and pushes._
 
 ## Run the key-free build
 
@@ -24,7 +24,16 @@ Auto is the default input mode. Named speaker profiles are local to the browser 
 - Compose built and started on port 3000 with no `.env` or `.env.local`. The homepage and its stylesheet returned HTTP 200, and the Wispr status endpoint reported that it was unconfigured.
 - Reviewed the rendered Compose dashboard at 390 px and 1280 px. The automated full demo shows the 180-sheet shortfall and the four-day warning, then restores both orders to on track after Option A.
 
+## Review pass, 29 Nov
+- Wispr client verified against the docs: warm-up call added, one retry on 5xx, clear 400/413 messages.
+- Spoken replies are split into ≤35-word parts. The offline demo speaks replies and ends on the computed "Warned 4 days" card.
+- "Voice by Wispr Flow" label near the mic. The Wispr chip shows latency and detected language. Illustrative-data labels are on every figure card, plus a footer.
+- Remaining English-only controller replies are now localised (role denial, re-ask prompts).
+- 118 tests, typecheck, lint, build pass. The standalone server (what the Docker image runs) starts with no env file: `/` 200, CSS 200, Wispr and extraction routes report not configured.
+- **Not verified here:** `docker compose up` (Docker isn't installed on this machine) and a click-through in Chrome (extension not connected).
+
 ## Before submission
+- **Make the GitHub repo public.** `api.github.com/repos/jonathanvineet/vanigakural` returned 404 on 29 Nov, which means private (or not pushed).
 
 - Configure optional credentials for a controlled live demo and complete the real-phone matrix in `TESTS.md`. Confirm the vendor responses, microphone permissions and code-switched transcripts on the target phone.
 - Confirm GitHub repository visibility and rehearse the pitch. The submitted Compose build should use empty credentials.

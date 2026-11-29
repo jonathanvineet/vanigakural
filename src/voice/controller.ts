@@ -100,6 +100,22 @@ export class VoiceController {
     return localizedRisk(this.snap.replyLanguage, this.store.state, this.store.risk());
   }
 
+  private roleDenied() {
+    return this.say(ROLE_DENIED_MESSAGE, "இந்தப் பதிவுக்கு உரிமையாளர் தேவை. பங்கை மாற்றவும் அல்லது அவரிடம் கேட்கவும்.",
+      "इस अपडेट के लिए मालिक की ज़रूरत है। भूमिका बदलें या उनसे पूछें।");
+  }
+
+  private repeatNames() {
+    return this.say("Please repeat the supplier and material names.", "சப்ளையர் மற்றும் பொருளின் பெயரை மீண்டும் சொல்லவும்.",
+      "कृपया सप्लायर और सामान का नाम दोबारा बताएँ।");
+  }
+
+  private identifyPo() {
+    return this.say("Please identify one open purchase order by naming the supplier and material.",
+      "சப்ளையர் மற்றும் பொருளின் பெயரைச் சொல்லி ஒரு திறந்த ஆர்டரைக் குறிப்பிடவும்.",
+      "सप्लायर और सामान का नाम बताकर एक खुला ऑर्डर चुनें।");
+  }
+
   private unclearReply() {
     return this.say("I didn't catch that. Please say the quantity again.", "புரியவில்லை. அளவை மீண்டும் சொல்லவும்.", "समझ नहीं आया। कृपया मात्रा दोबारा बताएँ।");
   }
@@ -152,9 +168,10 @@ export class VoiceController {
         if (quantity != null) return this.applyCorrection(quantity);
       }
     }
-    if (this.snap.awaiting === "offer_recovery" && ["yes", "no"].includes(extractLocal(text).confirmation ?? "")) {
+    const answer = this.snap.awaiting === "offer_recovery" ? extractLocal(text).confirmation : null;
+    if (answer === "yes" || answer === "no") {
       this.logAux(log, "not_required");
-      if (extractLocal(text).confirmation === "yes") return this.readOptions();
+      if (answer === "yes") return this.readOptions();
       return this.done("SAVED", this.say("Okay. Ask me any time for recovery options.", "சரி. தீர்வுகளை எப்போது வேண்டுமானாலும் கேட்கலாம்.", "ठीक है। विकल्प बाद में भी देख सकते हैं।"));
     }
     if (this.snap.awaiting === "choose_option") {
@@ -176,7 +193,7 @@ export class VoiceController {
     // 2. Role check.
     if (!["query", "confirmation", "unknown"].includes(event.event_type) && !ROLE_PERMISSIONS[this.snap.role].includes(event.event_type)) {
       this.logAux(log, "rejected");
-      return this.fail("role_denied", ROLE_DENIED_MESSAGE, false);
+      return this.fail("role_denied", this.roleDenied(), false);
     }
 
     // 3. Low confidence / garbled.
@@ -211,13 +228,13 @@ export class VoiceController {
       }
       if (event.needs_clarification.some((field) => ["material", "supplier"].includes(field))) {
         this.logAux(log, "rejected");
-        return this.fail("low_confidence", "Please repeat the supplier and material names.", true);
+        return this.fail("low_confidence", this.repeatNames(), true);
       }
       const pos = matchingPos(state, event);
       if (pos.length !== 1) {
         this.logAux(log, "rejected");
         return this.fail("low_confidence", this.say("Which supplier order is late? Please say the supplier name.",
-          "எந்த சப்ளையரின் விநியோகம் தாமதம்? சப்ளையரின் பெயரைச் சொல்லவும்।", "किस सप्लायर की डिलीवरी देर से आएगी? कृपया उसका नाम बताएँ।"), true);
+          "எந்த சப்ளையரின் விநியோகம் தாமதம்? சப்ளையரின் பெயரைச் சொல்லவும்.", "किस सप्लायर की डिलीवरी देर से आएगी? कृपया उसका नाम बताएँ।"), true);
       }
       // Fill the resolved PO identity so the saved values are explicit.
       const final: ExtractedEvent = { ...event, supplier: pos[0].supplier_id, material: pos[0].material_id };
@@ -242,11 +259,12 @@ export class VoiceController {
     if (STOCK.has(event.event_type)) {
       if (event.quantity == null || !event.material) {
         this.logAux(log, "rejected");
-        return this.fail("low_confidence", "Please repeat the material name and quantity.", true);
+        return this.fail("low_confidence", this.say("Please repeat the material name and quantity.",
+          "பொருளின் பெயரையும் அளவையும் மீண்டும் சொல்லவும்.", "कृपया सामान का नाम और मात्रा दोबारा बताएँ।"), true);
       }
       if (event.event_type === "stock_received" && event.date && event.date > todayIso() && matchingPos(state, event).length !== 1) {
         this.logAux(log, "rejected");
-        return this.fail("low_confidence", "Please identify one open purchase order by naming the supplier and material.", true);
+        return this.fail("low_confidence", this.identifyPo(), true);
       }
       this.store.logEvent(log);
       this.pendingEventId = log.id;
@@ -270,8 +288,8 @@ export class VoiceController {
       this.store.commitConfirmed(this.pendingEventId, final, this.corrected ? "corrected" : "confirmed");
     } catch (e) {
       const msg = e instanceof ApplyError && p.event.event_type === "stock_received" && p.event.date && p.event.date > todayIso()
-        ? "Please identify the open purchase order by naming its supplier and material."
-        : "That update could not be saved.";
+        ? this.identifyPo()
+        : this.say("That update could not be saved.", "இந்தப் பதிவைச் சேமிக்க முடியவில்லை.", "यह अपडेट सहेजा नहीं जा सका।");
       this.store.updateEvent(this.pendingEventId, { confirmation_outcome: "rejected" });
       this.pendingEventId = null;
       this.pendingSpeech = null;
@@ -354,16 +372,15 @@ export class VoiceController {
     const text = this.snap.replyLanguage === "en"
       ? opts.map((o) => o.spoken_summary).join(" ") + " Say A or B, or tap to approve."
       : localizedOptions(this.snap.replyLanguage, opts);
-    this.set({ awaiting: "choose_option" });
     return this.done("SAVED", text, "choose_option");
   }
 
   approveOption(id: "A" | "B") {
-    if (this.snap.role !== "owner") return this.fail("role_denied", ROLE_DENIED_MESSAGE, false);
+    if (this.snap.role !== "owner") return this.fail("role_denied", this.roleDenied(), false);
     try {
       this.store.decide(id, "approved", this.snap.role);
     } catch {
-      return this.fail("low_confidence", `Option ${id} is not available.`, false);
+      return this.fail("low_confidence", this.say(`Option ${id} is not available.`, `விருப்பம் ${id} கிடைக்கவில்லை.`, `विकल्प ${id} उपलब्ध नहीं है।`), false);
     }
     const risk = this.store.risk();
     const summary = risk.at_risk_order_ids.length || this.snap.replyLanguage !== "en" ? this.riskReply() : "All orders now finish on time.";
@@ -375,7 +392,7 @@ export class VoiceController {
   }
 
   rejectOption(id: "A" | "B") {
-    if (this.snap.role !== "owner") return this.fail("role_denied", ROLE_DENIED_MESSAGE, false);
+    if (this.snap.role !== "owner") return this.fail("role_denied", this.roleDenied(), false);
     try { this.store.decide(id, "rejected", this.snap.role); } catch { /* option gone */ }
     this.done("SAVED", this.say(`Option ${id} rejected.`, `விருப்பம் ${id} நிராகரிக்கப்பட்டது.`, `विकल्प ${id} अस्वीकार किया गया।`),
       this.store.recoveryOptions().length ? "choose_option" : null);

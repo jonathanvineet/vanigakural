@@ -2,7 +2,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { POST as extract } from "@/app/api/extract/route";
 import { GET as wisprStatus, POST as wisprToken } from "@/app/api/wispr-token/route";
 import { extractLocal } from "@/nlu/extractLocal";
-import { transcribeWispr } from "./wispr";
+import { transcribeWispr, warmUpWispr } from "./wispr";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -37,6 +37,31 @@ it("refreshes an expired Wispr JWT once and keeps transcription provenance", asy
   expect(JSON.parse(fetch.mock.calls[1][1].body).language).toEqual(["ta", "en"]);
   expect(JSON.parse(fetch.mock.calls[3][1].body).language).toEqual(["ta", "en"]);
   expect(result).toMatchObject({ text: "Test update", meta: { engine: "wispr", wispr_id: "voice-id", detected_language: "en" } });
+});
+
+it("retries a Wispr 500 once and reports 413 plainly", async () => {
+  const ok = Response.json({ id: "id-2", text: "Retry worked", detected_language: "en" });
+  const fetch = vi.fn()
+    .mockResolvedValueOnce(new Response(null, { status: 500 }))
+    .mockResolvedValueOnce(ok)
+    .mockResolvedValueOnce(new Response(null, { status: 413 }));
+  vi.stubGlobal("fetch", fetch);
+  // Token is cached from the previous test's refresh, so only client_api calls happen here.
+  expect((await transcribeWispr("wav", new AbortController().signal)).text).toBe("Retry worked");
+  await expect(transcribeWispr("wav", new AbortController().signal)).rejects.toThrow(/too long/);
+  expect(fetch).toHaveBeenCalledTimes(3);
+});
+
+it("warms up Wispr at most once a minute with an unauthenticated GET", () => {
+  const fetch = vi.fn().mockResolvedValue(new Response(null));
+  vi.stubGlobal("fetch", fetch);
+  warmUpWispr(1_000_000);
+  warmUpWispr(1_030_000);
+  warmUpWispr(1_070_000);
+  expect(fetch).toHaveBeenCalledTimes(2);
+  expect(fetch.mock.calls[0][0]).toBe("https://platform-api.wisprflow.ai/api/v1/dash/warmup_dash");
+  expect(fetch.mock.calls[0][1]).toMatchObject({ method: "GET" });
+  expect(fetch.mock.calls[0][1].headers).toBeUndefined();
 });
 
 it("accepts validated online extraction and rejects out-of-range quantities", async () => {

@@ -1,7 +1,7 @@
 import { CONFIG } from "@/config";
 import type { TranscriptMeta, VoiceController } from "./controller";
 import { toWav } from "./wav";
-import { transcribeWispr } from "./wispr";
+import { transcribeWispr, warmUpWispr } from "./wispr";
 import { recognitionMode, type RecognitionSettings } from "./languages";
 
 type Recognition = {
@@ -66,6 +66,7 @@ export class VoiceCapture {
         await this.browser(work, "Wispr Flow key is not set.");
         return;
       }
+      warmUpWispr();
       await this.record(work);
     } catch (error) {
       if (!work.signal.aborted) {
