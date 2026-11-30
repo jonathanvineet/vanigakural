@@ -21,7 +21,9 @@ export class VoiceCapture {
   private recordedLanguage: RecognitionSettings = { mode: "en" };
   private observeSpeech: TranscriptMeta["onUsableSpeech"];
 
-  constructor(private controller: VoiceController) {}
+  constructor(private controller: Pick<VoiceController, "setLevel" | "setState" | "submit" | "setNotice" | "speechDictionary" | "retry"> & {
+    getSnapshot(): { notice: string | null };
+  }) {}
 
   stop() { this.finish?.(); }
 

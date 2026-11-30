@@ -37,11 +37,12 @@ async function generateWorker() {
     "/fonts/dm-serif-text-400-latin.woff2",
     "/fonts/dm-serif-text-400-latin-ext.woff2",
   ];
-  const assets = ["/", "/manifest.webmanifest", "/favicon.ico", ...dashboardAssets,
+  const shells = ["/", "/field"];
+  const assets = [...shells, "/manifest.webmanifest", "/field/manifest.webmanifest", "/favicon.ico", ...dashboardAssets,
     ...icons.map(({ path }) => "/" + path), ...staticFiles];
   const worker = await readFile(file("src/pwa/service-worker.js"), "utf8");
   const version = createHash("sha256").update(buildId).update(worker).digest("hex").slice(0, 20);
-  await writeFile(file("public/sw.js"), `self.SUPPLYGUARD_BUILD = ${JSON.stringify({ version, assets })};\n${worker}`);
+  await writeFile(file("public/sw.js"), `self.SUPPLYGUARD_BUILD = ${JSON.stringify({ version, assets, shells })};\n${worker}`);
   console.log(`PWA: prepared ${assets.length} offline assets for ${version}`);
 }
 

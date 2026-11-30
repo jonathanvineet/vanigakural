@@ -1,14 +1,28 @@
 # Install and use SUPPLYGUARD offline
 
-## Install
+## Install on a phone
 
-Open the production app over HTTPS. For a desktop smoke test, run `docker compose up --build` and use `http://localhost:3000`. A phone accessing the computer over the LAN needs an HTTPS URL for full PWA support.
+Open the production app using an HTTPS URL that your phone can reach. For a desktop smoke test, run `docker compose up --build` and use `http://localhost:3000`. On the phone, `localhost` points to the phone itself.
 
-- In browsers that expose an install prompt, use **Install SUPPLYGUARD** or the browser’s install menu.
-- On iPhone or iPad, open Safari’s **Share** menu and choose **Add to Home Screen**.
-- Wait for **Available offline** before testing a disconnected launch.
+If the app is still running locally on your PC, use Tailscale Serve for a private HTTPS address. Connect the PC and phone to the same Tailscale network, then run this in an Administrator PowerShell window on the PC.
 
-## Check offline use
+```powershell
+tailscale serve --bg http://127.0.0.1:3000
+```
+
+If Tailscale prompts you to enable Serve, follow its approval link. Open the HTTPS URL printed by the command on your phone while Tailscale is connected. Use the same URL for future updates. Keep the PC and Docker app running for the first install and for online features.
+
+- **Android:** Open the URL in Chrome. Tap **Install SUPPLYGUARD** if shown, or use **⋮ → Install and create shortcut → Install**.
+- **iPhone or iPad:** Open the URL in Safari. Tap **Share → Add to Home Screen**, turn on **Open as Web App** if shown, then tap **Add**.
+- Launch **SUPPLYGUARD** from the home screen while you are still online. Wait for **Available offline** before testing a disconnected launch.
+
+## Install the field recorder
+
+For the shared pilot, open `/controller` on a desktop and sign in with the configured controller key. In **Enroll and manage field phones**, create a Warehouse or Production invitation. Open `/field` on the phone over the same HTTPS origin and install **SupplyGuard Field** using the browser’s home-screen option. Open the installed app, then paste the 48-character code from the end of the controller's link into **Enrollment code**. Installing first keeps enrollment in the installed app’s storage, including on phones that isolate home-screen app data.
+
+The field app queues confirmed typed updates on the phone when the network is unavailable. They appear as **Waiting to sync** until the server acknowledges them. Keep the app open when reconnecting, or reopen it to retry. Recording and transcription require a connection in the shared pilot.
+
+## Check offline use in the local demo
 
 1. Open the app online and wait for its offline status. Close the app or browser tab.
 2. Turn off Wi-Fi and mobile data. Open the home-screen app.

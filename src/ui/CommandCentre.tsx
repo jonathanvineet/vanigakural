@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import Link from "next/link";
 import type { FormEvent } from "react";
 import { ROLES, type Role, type SttEngine } from "@/contracts";
 import { PRECAST_FACTORY } from "@/data/precast/seed";
@@ -236,6 +237,7 @@ export function CommandCentre() {
         </a>
         <nav aria-label="Production desk" className="sg-nav">
           <a href="#entry">Log update</a><a href="#orders">Orders</a><a href="#stock">Materials</a><a href="#activity">Activity</a>
+          <Link href="/controller">Shared controller</Link>
         </nav>
         <label className="sg-role">Working as <select value={voice.role} disabled={demo.running || busy || recording}
           onChange={(event) => voice.setRole(event.target.value as Role)}>

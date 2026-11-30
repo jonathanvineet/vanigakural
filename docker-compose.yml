@@ -13,3 +13,9 @@ services:
       ERP_ORDERS_AUTH_HEADER: ${ERP_ORDERS_AUTH_HEADER:-}
       ERP_ORDERS_AUTH_VALUE: ${ERP_ORDERS_AUTH_VALUE:-}
       ERP_ORDERS_MAPPING: ${ERP_ORDERS_MAPPING:-}
+      FIELD_CONTROLLER_KEY: ${FIELD_CONTROLLER_KEY:-}
+      FIELD_DATA_DIR: /app/workspace-data
+    volumes:
+      - workspace-data:/app/workspace-data
+volumes:
+  workspace-data:

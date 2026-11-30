@@ -51,6 +51,12 @@ The optional `GET /api/erp/orders` endpoint supports a server-configured read-on
 
 The production build can be installed as a PWA. After the first successful online load, wait for **Available offline**. Typed updates, the mock workspace, and the risk engine are available when disconnected. See the [PWA guide](PWA.md) for Android and iOS installation, offline checks, and updates.
 
+## Shared controller and field phone
+
+Set a private `FIELD_CONTROLLER_KEY` of at least 16 characters in `.env` for Compose, or `.env.local` for a local Next.js server. Start the app, sign in at `/controller`, and create a one-time field enrollment in **Enroll and manage field phones**. Open `/field` on the phone using the same HTTPS origin. See the [field install steps](PWA.md#install-the-field-recorder).
+
+The shared pilot uses one seeded factory and a single application instance. Compose stores its state on the `workspace-data` volume. The key-free demo and local schema onboarding remain available at `/`, with separate browser-local data.
+
 ## Speech languages
 
 Speech starts in **Auto**. On a shared phone, open **Speech settings** to add a named speaker, then use the **Speaker** selector when handing off the phone. Profiles and the last selected speaker are saved in this browser. The factory role is managed separately.

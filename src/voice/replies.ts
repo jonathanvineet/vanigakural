@@ -24,8 +24,8 @@ export function supplierName(language: ReplyLanguage, state: FactoryState, id: S
     state.suppliers.find((supplier) => supplier.id === id)?.name ?? id;
 }
 
-export function localizedReadback(language: ReplyLanguage, event: ExtractedEvent, state: FactoryState, today: string) {
-  if (language === "en" || !event.material || event.quantity == null) return readback(event, state, today);
+export function localizedReadback(language: ReplyLanguage, event: ExtractedEvent, state: FactoryState, today: string, includeStock = true) {
+  if (language === "en" || !event.material || event.quantity == null) return readback(event, state, today, includeStock);
   const unit = event.unit === "kg" ? phrase(language, "", " கிலோ", " किलो") : "";
   const amount = `${event.quantity}${unit} ${materialName(language, state, event.material)}`;
   const supplier = event.supplier ? supplierName(language, state, event.supplier) : null;

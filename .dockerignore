@@ -3,6 +3,7 @@
 node_modules
 .npm-cache
 .env*
+.supplyguard-data
 coverage
 *.tsbuildinfo
 public/sw.js

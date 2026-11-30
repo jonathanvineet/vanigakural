@@ -5,7 +5,7 @@ import { spokenDate } from "@/engine/dates";
 
 const MAT_SPOKEN: Record<string, string> = { aluminium_sheet: "aluminium sheets", m6_rivet: "M6 rivets" };
 
-export function readback(e: ExtractedEvent, state: FactoryState, today: string): string {
+export function readback(e: ExtractedEvent, state: FactoryState, today: string, includeStock = true): string {
   const mat = e.material ? state.materials.find((m) => m.id === e.material) : undefined;
   const sup = e.supplier ? state.suppliers.find((s) => s.id === e.supplier) : undefined;
   const q = e.quantity != null ? numberToWords(e.quantity) : "some";
@@ -21,11 +21,11 @@ export function readback(e: ExtractedEvent, state: FactoryState, today: string):
   switch (e.event_type) {
     case "stock_received":
       if (future) return `${pre}${cap(q)} ${matName} expected${from} on ${spokenDate(e.date!)}. Should I save this?`;
-      return `${pre}${cap(q)} ${matName} received${from}. Stock will be ${numberToWords((mat?.on_hand ?? 0) + (e.quantity ?? 0))}${mat?.unit === "kg" ? " kilograms" : ""}. Should I save this?`;
+      return `${pre}${cap(q)} ${matName} received${from}.${includeStock ? ` Stock will be ${numberToWords((mat?.on_hand ?? 0) + (e.quantity ?? 0))}${mat?.unit === "kg" ? " kilograms" : ""}.` : ""} Should I save this?`;
     case "stock_shortage":
       return `${pre}${cap(q)} ${matName} short${from}. Should I save this?`;
     case "material_used":
-      return `${pre}${cap(q)} ${matName} used. Stock will be ${numberToWords(Math.max(0, (mat?.on_hand ?? 0) - (e.quantity ?? 0)))}${mat?.unit === "kg" ? " kilograms" : ""}. Should I save this?`;
+      return `${pre}${cap(q)} ${matName} used.${includeStock ? ` Stock will be ${numberToWords(Math.max(0, (mat?.on_hand ?? 0) - (e.quantity ?? 0)))}${mat?.unit === "kg" ? " kilograms" : ""}.` : ""} Should I save this?`;
     default:
       return `${pre}Should I save this?`;
   }

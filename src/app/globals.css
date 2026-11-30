@@ -59,6 +59,41 @@ body:has(.sg-shell) { background: #080908; }
 .sg-shell :focus-visible { outline: 2px solid var(--sg-accent); outline-offset: 4px; }
 .sg-shell [id] { scroll-margin-top: 1rem; }
 
+.sg-field { max-width: 32rem; padding-bottom: max(2rem, env(safe-area-inset-bottom)); }
+.sg-field-header { display: flex; justify-content: space-between; align-items: center; gap: .75rem; border-bottom: 1px solid var(--sg-line); padding: 1.2rem 0; }
+.sg-field-header span, .sg-field-place { color: var(--sg-muted); }
+.sg-field > h1 { margin: clamp(1.75rem, 7vw, 3rem) 0 .6rem; font-size: clamp(2.5rem, 9vw, 4rem); }
+.sg-field-place { margin-bottom: 1.4rem; }
+.sg-shell .sg-field-record {
+  display: flex; align-items: center; justify-content: center; gap: .85rem; width: 100%;
+  min-height: 88px; border-radius: 14px; margin-bottom: .8rem; font-size: 1.28rem;
+}
+.sg-field-record svg { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.sg-field-record.sg-recording svg { fill: currentColor; }
+.sg-field-reply { margin: 1.15rem 0; border-block: 1px solid var(--sg-line); padding: 1rem 0; }
+.sg-field-reply p { color: var(--sg-muted); margin-bottom: .45rem; }
+.sg-field-reply .sg-actions { margin-top: .7rem; }
+.sg-field-status:not(:empty) { margin-block: .8rem; }
+.sg-field-status p { color: var(--sg-muted); }
+.sg-field details { border-top: 1px solid var(--sg-line); padding-bottom: .3rem; }
+.sg-field summary, .sg-controller-add summary { min-height: 44px; padding-block: .65rem; cursor: pointer; }
+.sg-field .sg-form { margin: .5rem 0 1rem; }
+.sg-field .sg-form > input { display: block; width: 100%; margin-bottom: .65rem; }
+.sg-field .sg-pwa { margin-top: 1.15rem; }
+.sg-field .sg-warning { margin-bottom: .75rem; }
+.sg-controller .sg-signin { max-width: 34rem; }
+.sg-signin input { display: block; width: 100%; margin-bottom: .6rem; }
+.sg-controller-outlook { min-height: 11rem; }
+.sg-controller-outlook h2 { font-size: clamp(2rem, 4vw, 4rem); }
+.sg-controller-form { display: flex; flex-wrap: wrap; gap: .75rem; align-items: end; }
+.sg-controller-form label { flex: 1 1 9rem; margin-bottom: 0; }
+.sg-controller-form input, .sg-controller-form select { display: block; width: 100%; margin-top: .25rem; }
+.sg-controller-add { margin-top: .45rem; max-width: 45rem; }
+.sg-report { flex-wrap: wrap; align-items: start; }
+.sg-report > div { flex: 1 1 16rem; }
+.sg-report > form { flex: 1 1 24rem; margin: 0; }
+.sg-audit-link { text-decoration: underline; text-underline-offset: .25em; }
+
 .sg-top {
   display: flex;
   align-items: center;
