@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import Link from "next/link";
 import type { FormEvent } from "react";
 import { ROLES, type Role, type SttEngine } from "@/contracts";
 import { PRECAST_FACTORY } from "@/data/precast/seed";
@@ -19,7 +18,9 @@ import { speechChunks } from "@/voice/speech";
 import { useConnection } from "@/pwa/connection";
 import { PwaControls } from "@/pwa/PwaControls";
 import { PlanBoard } from "@/ui/PlanBoard";
-import { ThemeSwitch } from "@/ui/ThemeSwitch";
+import { DESK_COPY, DESK_LANGUAGES } from "@/ui/deskCopy";
+import { Dock } from "@/ui/Dock";
+import { applyTheme, isTheme, THEMES, type Theme } from "@/ui/theme";
 
 const labels: Record<SttEngine, string> = {
   wispr: "Wispr Flow", browser: "Browser speech", typed: "Typed", scripted: "Demo",
@@ -56,6 +57,11 @@ export function CommandCentre() {
   const [speechPart, setSpeechPart] = useState({ reply: "", next: 0 });
   // Warning lead captured when the demo reaches the at-risk step; shown on the final card.
   const [demoLead, setDemoLead] = useState<number | null>(null);
+  const [theme, setTheme] = useState<Theme>("system");
+  useEffect(() => {
+    const current = document.documentElement.dataset.theme;
+    if (isTheme(current)) setTheme(current);
+  }, []);
   useEffect(() => { getApp().controller.setReplyLanguage(active.reply); }, [active.reply]);
   useEffect(() => {
     try { window.localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(speakers)); } catch { /* Use the in-memory profiles. */ }
@@ -85,6 +91,7 @@ export function CommandCentre() {
   const busy = voice.state === "TRANSCRIBING" || voice.state === "EXTRACTING";
   const language = voice.replyLanguage;
   const locale = REPLY_LANGUAGES[language].locale;
+  const t = DESK_COPY[language];
   const speechBusy = demo.running || busy || recording;
   const speakerLocked = speechBusy || Boolean(voice.pending);
   const suggestion = active.input === "auto" ? suggestedInput(active) : undefined;
@@ -216,33 +223,36 @@ export function CommandCentre() {
 
   return (
     <main className="sg-shell" id="production-desk">
-      <header className="sg-top">
-        <a className="sg-brand" href="#production-desk">
-          <svg aria-hidden="true" viewBox="0 0 32 32" width="32" height="32">
-            <path d="M16 3 27 7.5v8.2c0 6.5-4.5 10.9-11 14.3C9.5 26.6 5 22.2 5 15.7V7.5L16 3Z" />
-            <path d="M9 16h4l2-4.5 2.5 8 2-3.5H23" />
-          </svg>
-          Vanigakural
-        </a>
-        <nav aria-label="Production desk" className="sg-nav">
-          <a href="#entry">Log update</a><a href="#orders">Orders</a><a href="#stock">Materials</a><a href="#activity">Activity</a>
-          <Link href="/controller">Shared controller</Link>
-        </nav>
-        <div className="sg-top-end">
-          <label className="sg-role">Working as <select value={voice.role} disabled={demo.running || busy || recording}
-            onChange={(event) => voice.setRole(event.target.value as Role)}>
-            {ROLES.map((role) => <option key={role} value={role}>{roles[role]}</option>)}
-          </select></label>
-          <ThemeSwitch />
-        </div>
-      </header>
+      <Dock label={t.nav.menu} items={[
+        { id: "home", label: "Vanigakural", href: "/", external: true, icon: <svg viewBox="0 0 24 24"><path d="M12 2.5 20 5.8v6c0 4.7-3.3 8-8 10.4-4.7-2.4-8-5.7-8-10.4v-6z" /><path d="M7 12h3l1.5-3.3 1.8 5.8 1.4-2.5H17" /></svg> },
+        { id: "log", label: t.nav.log, href: "#entry", separatorBefore: true, icon: <svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 10.5a7 7 0 0 0 14 0M12 17.5V21" /></svg> },
+        { id: "orders", label: t.nav.orders, href: "#orders", icon: <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2.5" /><path d="M8 9h8M8 12.5h8M8 16h5" /></svg> },
+        { id: "materials", label: t.nav.materials, href: "#stock", phoneHidden: true, icon: <svg viewBox="0 0 24 24"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9z" /><path d="m4 7.5 8 4.5 8-4.5M12 12v9" /></svg> },
+        { id: "activity", label: t.nav.activity, href: "#activity", icon: <svg viewBox="0 0 24 24"><path d="M3 12h4l2.5-6 4 12 2.5-6H21" /></svg> },
+        { id: "controller", label: t.nav.controller, href: "/controller", external: true, phoneHidden: true, icon: <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2" /><path d="M8 20h8M12 16v4" /></svg> },
+        { id: "language", label: t.language, separatorBefore: true,
+          icon: <span className="sg-dock-text" lang={DESK_LANGUAGES.find((l) => l.id === language)?.lang}>{language === "en" ? "EN" : language === "ta" ? "த" : "हि"}</span>,
+          menu: { options: DESK_LANGUAGES.map((l) => ({ id: l.id, label: l.label, lang: l.lang })), selected: language, disabled: speechBusy,
+            onSelect: (id) => {
+              if (id === active.reply || !(id === "en" || id === "ta" || id === "hi")) return;
+              window.speechSynthesis?.cancel();
+              setSpeechError(null);
+              updateSpeaker((profile) => ({ ...profile, reply: id }));
+            } } },
+        { id: "role", label: `${t.workingAs}: ${roles[voice.role]}`, icon: <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5" /><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5" /></svg>,
+          menu: { options: ROLES.map((role) => ({ id: role, label: roles[role] })), selected: voice.role, disabled: demo.running || busy || recording,
+            onSelect: (id) => voice.setRole(id as Role) } },
+        { id: "theme", label: t.theme, icon: <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" /><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor" /></svg>,
+          menu: { options: THEMES.map((theme) => ({ id: theme.id, label: t.themes[theme.id] })), selected: theme,
+            onSelect: (id) => { if (isTheme(id)) { setTheme(id); applyTheme(id); } } } },
+      ]} />
       <div className="sg-heading">
-        <div><h1>{workspace.name}</h1><p>{workspace.id === "demo" ? "Fictional precast yard" : "Mock workspace"} · {date(risk.as_of)} {risk.as_of.slice(0, 4)} · IST</p></div>
+        <div><h1>{workspace.name}</h1><p>{workspace.id === "demo" ? t.demoYard : t.mockWorkspace} · {date(risk.as_of)} {risk.as_of.slice(0, 4)} · IST</p></div>
         <div className="sg-actions">
           <button ref={onboardButton} disabled={speakerLocked} aria-expanded={onboarding}
-            aria-controls={onboarding ? "sg-onboard" : undefined} onClick={() => { setWorkspaceMessage(""); setOnboarding(!onboarding); }}>Onboard</button>
+            aria-controls={onboarding ? "sg-onboard" : undefined} onClick={() => { setWorkspaceMessage(""); setOnboarding(!onboarding); }}>{t.onboard}</button>
           {canDemo && <button disabled={busy || recording || onboarding || (!demo.running && Boolean(voice.pending))} onClick={demo.running ? stopDemo : () => void startDemo()}>
-            {demo.running ? "Stop demo" : "Run offline demo"}
+            {demo.running ? t.stopDemo : t.runDemo}
           </button>}
         </div>
       </div>
@@ -265,26 +275,26 @@ export function CommandCentre() {
       <div className="sg-grid">
         <section className="sg-outlook" aria-labelledby="outlook">
           <div className="sg-outlook-copy">
-            <h2 id="outlook">{total ? `${total} ${total === 1 ? "order needs" : "orders need"} attention` : "Production is on track"}</h2>
+            <h2 id="outlook">{total ? t.attention(total) : t.onTrackTitle}</h2>
             <p className="sg-impact">{risk.first_impact_date
-              ? `Material runs short on ${date(risk.first_impact_date)}. ${risk.warning_lead_days === 0 ? "Production impact starts today." : `${risk.warning_lead_days} ${risk.warning_lead_days === 1 ? "day" : "days"} before production impact.`}`
-              : total ? "Check the projected finish dates below." : "All orders are projected to finish on time."}</p>
+              ? `${t.runsShort(date(risk.first_impact_date))} ${risk.warning_lead_days === 0 ? t.impactToday : t.impactIn(risk.warning_lead_days ?? 0)}`
+              : total ? t.checkBelow : t.allOnTime}</p>
             {shortfalls.length > 0 && <ul className="sg-shortfalls">
               {shortfalls.map((position) => {
                 const material = materials.find(({ id }) => id === position.material_id);
                 return <li key={position.material_id}>
-                  <strong>{position.shortfall.toLocaleString("en-IN")} {material?.unit} short</strong><span>{material?.name}</span>
+                  <strong>{position.shortfall.toLocaleString("en-IN")} {material?.unit} {t.short}</strong><span>{material?.name}</span>
                 </li>;
               })}
             </ul>}
-            {options.length > 0 && <a className="sg-text-link" href="#recovery">See recovery options</a>}
+            {options.length > 0 && <a className="sg-text-link" href="#recovery">{t.seeRecovery}</a>}
           </div>
-          <PlanBoard risk={risk} orders={orders} deliveries={deliveries} materials={materials} suppliers={app.suppliers} />
+          <PlanBoard risk={risk} orders={orders} deliveries={deliveries} materials={materials} suppliers={app.suppliers} labels={t.plan} />
         </section>
         <section className="sg-entry" aria-labelledby="entry">
-          <h2 id="entry" tabIndex={-1}>Log a factory update</h2>
+          <h2 id="entry" tabIndex={-1}>{t.logTitle}</h2>
           <div className="sg-speaker">
-            <label>Speaker <select value={active.id} disabled={speakerLocked} onChange={(event) => {
+            <label>{t.speaker} <select value={active.id} disabled={speakerLocked} onChange={(event) => {
               const id = event.target.value;
               if (id === active.id || speakerLocked) return;
               resetSpeakerConversation();
@@ -299,25 +309,25 @@ export function CommandCentre() {
                 {recording ? <rect x="7" y="7" width="10" height="10" rx="1" /> :
                   <><rect x="9" y="3" width="6" height="12" rx="3" /><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8" /></>}
               </svg>
-              {recording ? "Stop recording" : "Record update"}
+              {recording ? t.stopRecording : t.record}
             </button>
             {(busy || recording) && voice.state !== "EXTRACTING" &&
-              <button onClick={voice.cancelTalking}>Cancel</button>}
-            <small className="sg-engine-note">Voice by Wispr Flow</small>
+              <button onClick={voice.cancelTalking}>{t.cancel}</button>}
+            <small className="sg-engine-note">{t.voiceBy}</small>
           </div>
           {recording && <div><label>Microphone level <meter min={0} max={1} value={Math.min(1, voice.level * 4)} /></label>
             {voice.tooQuiet && <p role="status">Too quiet. Move closer to the microphone.</p>}</div>}
           {busy && <p role="status">{voice.state === "EXTRACTING" ? "Checking update…" : "Transcribing…"}</p>}
           <form className="sg-form" onSubmit={submit}>
-            <label htmlFor="sg-update">{editing ? "Edit transcript" : "Or type your update"}</label>
+            <label htmlFor="sg-update">{editing ? t.editTranscript : t.typeUpdate}</label>
             <div><input id="sg-update" value={text} maxLength={1000} onChange={(event) => setText(event.target.value)}
               disabled={demo.running || recording || busy} placeholder={precast ? "Cement is three days late" : "40 kg steel coil received"} />
-            <button disabled={!text.trim() || demo.running || recording || busy}>{editing ? "Check edit" : "Send"}</button></div>
+            <button disabled={!text.trim() || demo.running || recording || busy}>{editing ? t.checkEdit : t.send}</button></div>
           </form>
           <details className="sg-speech-settings">
-            <summary>Speech settings</summary>
+            <summary>{t.speechSettings}</summary>
             <div className="sg-languages">
-              <label>I speak
+              <label>{t.iSpeak}
                 <select value={active.input} disabled={speechBusy} onChange={(event) => {
                   const input = event.target.value as InputMode;
                   updateSpeaker((profile) => ({ ...profile, input }));
@@ -326,7 +336,7 @@ export function CommandCentre() {
                   {Object.entries(INPUT_LANGUAGES).map(([id, mode]) => <option key={id} value={id} lang={mode.locale}>{mode.label}</option>)}
                 </select>
               </label>
-              <label>Reply in
+              <label>{t.replyIn}
                 <select value={active.reply} disabled={speechBusy} onChange={(event) => {
                   const reply = event.target.value as ReplyLanguage;
                   window.speechSynthesis?.cancel();
@@ -338,10 +348,10 @@ export function CommandCentre() {
               </label>
             </div>
             <form className="sg-form sg-add-speaker" onSubmit={addSpeaker}>
-              <label htmlFor="sg-speaker-name">New speaker name</label>
+              <label htmlFor="sg-speaker-name">{t.newSpeaker}</label>
               <div><input id="sg-speaker-name" maxLength={40} value={speakerName} disabled={speakerLocked}
                 onChange={(event) => setSpeakerName(event.target.value)} />
-              <button disabled={speakerLocked || !speakerName.trim()}>Add speaker</button></div>
+              <button disabled={speakerLocked || !speakerName.trim()}>{t.addSpeaker}</button></div>
             </form>
           </details>
           {suggestion && <div className="sg-speech-suggestion" role="status">
@@ -386,19 +396,19 @@ export function CommandCentre() {
         </section>
       </div>
       {options.length > 0 && <section className="sg-section sg-recovery-section" aria-labelledby="recovery">
-        <h2 id="recovery">Recovery options <small className="sg-illustrative">Illustrative · engine-simulated</small></h2>
+        <h2 id="recovery">{t.recovery} <small className="sg-illustrative">{t.illustrative}</small></h2>
         {options.map((option) => <article className="sg-row sg-recovery" key={option.id}>
           <div><h3>{option.id}. {option.title}</h3>
           <p>{option.result.orders.map((order) => `${order.order_id} · ${date(order.projected_finish)} (${order.status === "at_risk" ? "at risk" : "on time"})`).join(" | ")}</p>
           <ul>{option.assumptions.map((assumption) => <li key={assumption}>{assumption}</li>)}</ul></div>
           <div className="sg-actions">
-            <button className="sg-primary" disabled={voice.role !== "owner" || demo.running || busy || recording} onClick={() => app.approveOption(option.id)}>Approve {option.id}</button>
-            <button disabled={voice.role !== "owner" || demo.running || busy || recording} onClick={() => app.rejectOption(option.id)}>Reject {option.id}</button>
+            <button className="sg-primary" disabled={voice.role !== "owner" || demo.running || busy || recording} onClick={() => app.approveOption(option.id)}>{t.approve} {option.id}</button>
+            <button disabled={voice.role !== "owner" || demo.running || busy || recording} onClick={() => app.rejectOption(option.id)}>{t.reject} {option.id}</button>
           </div>
         </article>)}
       </section>}
       <div className="sg-ledgers">
-        <section aria-labelledby="orders"><h2 id="orders">Customer orders <small className="sg-illustrative">Illustrative demo data</small></h2>
+        <section aria-labelledby="orders"><h2 id="orders">{t.orders} <small className="sg-illustrative">{t.illustrative}</small></h2>
           {risk.orders.map((order) => {
             const lot = orders.find((item) => item.id === order.order_id);
             return <article className="sg-row" key={order.order_id}>
@@ -406,11 +416,11 @@ export function CommandCentre() {
               {lot && <p>{[`${lot.quantity} units`, lot.production_batch, lot.bay].filter(Boolean).join(" · ")}</p>}
               {lot?.project && <p>{lot.project}</p>}<p>{order.reason}</p></div>
             <div className="sg-order-meta"><strong className={order.status === "at_risk" ? "sg-warning" : undefined}>
-              {order.status === "at_risk" ? "At risk" : "On track"}</strong>
-              <span>Due {date(order.due_date)}</span><span>Finish {date(order.projected_finish)}</span></div>
+              {order.status === "at_risk" ? t.atRisk : t.onTrack}</strong>
+              <span>{t.due} {date(order.due_date)}</span><span>{t.finish} {date(order.projected_finish)}</span></div>
           </article>; })}
         </section>
-        <section aria-labelledby="stock"><h2 id="stock">Material position <small className="sg-illustrative">Illustrative demo data</small></h2>
+        <section aria-labelledby="stock"><h2 id="stock">{t.materials} <small className="sg-illustrative">{t.illustrative}</small></h2>
           {risk.materials.map((m) => {
             const material = materials.find(({ id }) => id === m.material_id);
             return <article className="sg-row" key={m.material_id}>
@@ -423,7 +433,7 @@ export function CommandCentre() {
         </section>
       </div>
       <details className="sg-section sg-activity">
-        <summary>Open supplier deliveries <span className="sg-count">{deliveries.length}</span></summary>
+        <summary>{t.deliveries} <span className="sg-count">{deliveries.length}</span></summary>
         {!deliveries.length && <p className="sg-empty">No open supplier deliveries.</p>}
         {deliveries.map((po) => {
           const material = materials.find((item) => item.id === po.material_id);
@@ -435,7 +445,7 @@ export function CommandCentre() {
         })}
       </details>
       <details className="sg-section sg-activity" id="activity">
-        <summary>Activity <span className="sg-count">{events.length + app.decisions.length}</span></summary>
+        <summary>{t.activity} <span className="sg-count">{events.length + app.decisions.length}</span></summary>
         <div className="sg-actions">
           <button onClick={exportLog}>Export demo data</button>
           <button disabled={demo.running || recording} onClick={() => {
@@ -456,8 +466,8 @@ export function CommandCentre() {
         </article>)}
       </details>
       <footer className="sg-footer">
-        <p>All figures are illustrative demo data for a fictional factory. Nothing is sent to suppliers.</p>
-        <a href="#production-desk">Back to top</a>
+        <p>{t.footer}</p>
+        <a href="#production-desk">{t.backToTop}</a>
       </footer>
     </main>
   );

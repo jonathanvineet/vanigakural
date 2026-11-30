@@ -9,11 +9,14 @@ interface Props {
   deliveries: PurchaseOrder[];
   materials: Material[];
   suppliers: Supplier[];
+  labels?: { production: string; pastDue: string; due: string; delivery: string; stalls: string; computed: string };
 }
 
 const DAY = ["S", "M", "T", "W", "T", "F", "S"];
 
-export function PlanBoard({ risk, orders, deliveries, materials, suppliers }: Props) {
+const KEY = { production: "Production", pastDue: "Past due date", due: "Due", delivery: "Delivery", stalls: "Line stalls", computed: "Illustrative demo data · computed by the engine" };
+
+export function PlanBoard({ risk, orders, deliveries, materials, suppliers, labels = KEY }: Props) {
   const start = risk.as_of;
   const dates = [
     ...risk.orders.flatMap((o) => [o.due_date, o.projected_finish]),
@@ -44,7 +47,7 @@ export function PlanBoard({ risk, orders, deliveries, materials, suppliers }: Pr
           <div key={`off-${d}`} className="sg-plan-shade" style={{ gridColumn: i + 2, gridRow: body }} aria-hidden="true" />
         ))}
         <div className="sg-plan-now" style={{ gridColumn: 2, gridRow: body }} aria-hidden="true" />
-        {stall && <div className="sg-plan-stall" style={{ gridColumn: col(stall), gridRow: body }} aria-hidden="true"><span>Line stalls</span></div>}
+        {stall && <div className="sg-plan-stall" style={{ gridColumn: col(stall), gridRow: body }} aria-hidden="true"><span>{labels.stalls}</span></div>}
 
         {risk.orders.map((o, index) => {
           const row = index + 2;
@@ -81,12 +84,12 @@ export function PlanBoard({ risk, orders, deliveries, materials, suppliers }: Pr
         })}
       </div>
       <figcaption className="sg-plan-key">
-        <span><i className="sg-key-bar" /> Production</span>
-        <span><i className="sg-key-bar sg-key-late" /> Past due date</span>
-        <span><i className="sg-key-due" /> Due</span>
-        <span><i className="sg-key-delivery" /> Delivery</span>
-        {stall && <span><i className="sg-key-stall" /> Line stalls</span>}
-        <span className="sg-illustrative">Illustrative demo data · computed by the engine</span>
+        <span><i className="sg-key-bar" /> {labels.production}</span>
+        <span><i className="sg-key-bar sg-key-late" /> {labels.pastDue}</span>
+        <span><i className="sg-key-due" /> {labels.due}</span>
+        <span><i className="sg-key-delivery" /> {labels.delivery}</span>
+        {stall && <span><i className="sg-key-stall" /> {labels.stalls}</span>}
+        <span className="sg-illustrative">{labels.computed}</span>
       </figcaption>
     </figure>
   );

@@ -307,3 +307,55 @@ body:has(.sg-shell) { background: var(--sg-bg); }
   .sg-shell button { transition: none; }
   .sg-shell button:active:not(:disabled) { transform: none; }
 }
+
+/* Dock (React Bits style): the desk's whole header, pinned to the top. Items grow downward. */
+.sg-shell:has(.sg-dock) { padding-top: 5.75rem; }
+.sg-dock {
+  position: fixed; left: 50%; top: max(12px, env(safe-area-inset-top)); transform: translateX(-50%); z-index: 50;
+  display: flex; align-items: flex-start; gap: 8px; height: 68px; padding: 10px 10px 0;
+  max-width: calc(100vw - 16px);
+  background: color-mix(in srgb, var(--sg-panel) 88%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--sg-line); border-radius: 18px; box-shadow: 0 10px 30px #0000001f;
+}
+.sg-dock-slot { position: relative; display: flex; align-items: flex-start; }
+.sg-dock-sep { margin-left: 8px; padding-left: 16px; }
+.sg-dock-sep::before { content: ""; position: absolute; left: 0; top: 6px; width: 1px; height: 32px; background: var(--sg-line); }
+.sg-shell .sg-dock-item {
+  position: relative; display: grid; place-items: center; min-height: 0; padding: 0; flex: none;
+  border: 1px solid var(--sg-line); border-radius: 12px; background: var(--sg-bg); color: var(--sg-ink);
+  text-decoration: none; cursor: pointer; transition: width .14s ease-out, height .14s ease-out, background-color .15s ease, border-color .15s ease;
+}
+.sg-shell .sg-dock-item:hover:not(:disabled) { background: var(--sg-bg); color: var(--sg-ink); border-color: var(--sg-line-strong); }
+.sg-shell .sg-dock-item[aria-expanded="true"] { border-color: var(--sg-accent); color: var(--sg-accent); }
+.sg-dock-icon { display: grid; place-items: center; width: 50%; height: 50%; }
+.sg-dock-icon svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.sg-dock-text { font-size: .8rem; font-weight: 600; letter-spacing: 0; white-space: nowrap; }
+.sg-dock-label {
+  position: absolute; top: calc(100% + 10px); left: 50%; transform: translate(-50%, -4px);
+  padding: .25rem .55rem; border-radius: 8px; border: 1px solid var(--sg-line);
+  background: var(--sg-panel); color: var(--sg-ink); font-size: .75rem; font-weight: 500; white-space: nowrap;
+  opacity: 0; pointer-events: none; transition: opacity .15s ease, transform .15s ease;
+}
+.sg-dock-item:hover .sg-dock-label, .sg-dock-item:focus-visible .sg-dock-label { opacity: 1; transform: translate(-50%, 0); }
+.sg-dock-item[aria-expanded="true"] .sg-dock-label { opacity: 0; }
+.sg-dock-menu {
+  position: absolute; top: calc(100% + 12px); left: 50%; transform: translateX(-50%);
+  display: grid; gap: 4px; min-width: 11rem; padding: 8px;
+  background: var(--sg-panel); border: 1px solid var(--sg-line); border-radius: 14px; box-shadow: 0 10px 30px #00000026;
+}
+.sg-dock-menu p { margin: 0 .5rem .25rem; font-size: .75rem; color: var(--sg-muted); }
+.sg-shell .sg-dock-menu button { justify-content: flex-start; text-align: left; border: 0; border-radius: 9px; min-height: 40px; background: transparent; color: var(--sg-ink); }
+.sg-shell .sg-dock-menu button:hover:not(:disabled) { background: var(--sg-tint); color: var(--sg-ink); }
+.sg-shell .sg-dock-menu button[aria-pressed="true"] { background: var(--sg-ink); color: var(--sg-bg); }
+.sg-shell .sg-dock-menu button[aria-pressed="true"]::after { content: "✓"; margin-left: auto; padding-left: 1rem; }
+@media (max-width: 520px) {
+  .sg-dock { gap: 6px; padding: 8px 8px 0; height: 60px; border-radius: 16px; }
+  .sg-shell .sg-dock-item { width: 42px !important; height: 42px !important; }
+  .sg-dock-sep { margin-left: 2px; padding-left: 10px; }
+  .sg-dock-phone-hidden { display: none; }
+  .sg-dock-label { display: none; }
+  /* Menus open full-width below the dock, anchored to the dock rather than the item. */
+  .sg-dock-slot { position: static; }
+  .sg-dock-menu { left: 0; right: 0; top: calc(100% + 10px); transform: none; min-width: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .sg-shell .sg-dock-item, .sg-dock-label { transition: none; } }

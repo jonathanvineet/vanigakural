@@ -1,5 +1,12 @@
 # HANDOFF
 
+## Name, themes, dock (30 Nov 2026)
+
+- The product is **Vanigakural** everywhere people see it. Internal `supplyguard.*` keys are unchanged so saved data survives.
+- Themes: System / Light / Dark / Night (warm, no blue light) on every page, remembered per device.
+- The desk header is a top dock: home, sections, Language (EN/தமிழ்/हिन्दी; translates the desk and sets the reply language), Working as, Theme. Items grow downward, and hover labels and menus open below the dock.
+- Still English in Tamil/Hindi mode: engine explanations like "Finishes Wed 2 Dec, 3 days before due" and recovery option titles.
+
 ## Landing page (30 Nov 2026)
 
 `/` is the landing page; the production dashboard is at `/desk` (the installed app starts there). Redesigned to be minimal after review against the ui-ux-pro-max and taste-skill rule sets: ink on Wispr Flow cream with one Scaler-blue accent, no violet, no gradients, no marquees or scroll fade-ins, real product output only.
