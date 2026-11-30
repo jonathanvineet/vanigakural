@@ -78,7 +78,15 @@ body:has(.sg-shell) { background: var(--sg-bg); }
 }
 .sg-shell select, .sg-shell input { border-color: var(--sg-control); }
 .sg-shell input::placeholder { color: var(--sg-placeholder); }
-.sg-shell select { max-width: 100%; padding-right: .55rem; }
+/* Selects: drawn chevron with even spacing instead of the native arrow jammed against the edge. */
+.sg-shell select {
+  max-width: 100%; appearance: none; -webkit-appearance: none; cursor: pointer;
+  padding-left: .85rem; padding-right: 2.4rem;
+  background-image: linear-gradient(45deg, transparent 50%, var(--sg-muted) 50%), linear-gradient(135deg, var(--sg-muted) 50%, transparent 50%);
+  background-position: calc(100% - 19px) calc(50% + 1px), calc(100% - 14px) calc(50% + 1px);
+  background-size: 5px 5px, 5px 5px; background-repeat: no-repeat;
+}
+.sg-shell select:hover:not(:disabled) { border-color: var(--sg-line-strong); }
 .sg-shell input:focus, .sg-shell select:focus { border-color: var(--sg-accent); outline: none; box-shadow: 0 0 0 3px var(--sg-focus-ring); }
 .sg-shell button {
   cursor: pointer; font-weight: 500; border-radius: 999px; border-color: var(--sg-line-strong); background: transparent; padding-inline: 1rem;
@@ -103,6 +111,7 @@ body:has(.sg-shell) { background: var(--sg-bg); }
 .sg-role { gap: .55rem; }
 .sg-theme { display: inline-flex; align-items: center; gap: .5rem; font-size: .9rem; color: var(--sg-muted); white-space: nowrap; }
 .sg-theme select { min-height: 40px; padding-block: .3rem; }
+.sg-role select, .sg-theme select { min-width: 7.5rem; }
 .sg-top-end { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .5rem 1rem; }
 .sg-heading { display: flex; justify-content: space-between; align-items: end; flex-wrap: wrap; gap: 1rem 1.5rem; padding: clamp(1.75rem, 4vw, 3rem) 0 1.25rem; }
 .sg-heading p { margin-top: .55rem; color: var(--sg-muted); font-size: .9rem; }
@@ -293,7 +302,6 @@ body:has(.sg-shell) { background: var(--sg-bg); }
   .sg-plan-grid { --label: 6.5rem; }
   .sg-plan-label span { display: none; }
   .sg-role { font-size: .82rem; }
-  .sg-role select { padding-inline: .4rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   .sg-shell button { transition: none; }
