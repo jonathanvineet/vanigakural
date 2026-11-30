@@ -6,6 +6,7 @@ import { PRECAST_FACTORY } from "@/data/precast/seed";
 import { shortDate } from "@/engine";
 import { workspaceRequest, WorkspaceError } from "@/shared/client";
 import { fieldRole, type Actor, type ControllerView, type Entry } from "@/shared/contracts";
+import { ThemeSwitch } from "@/ui/ThemeSwitch";
 
 const date = (value: string | null) => value ? shortDate(value) : "Unscheduled";
 const stamp = (value: string) => new Date(value).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" });
@@ -86,6 +87,7 @@ export function SharedController() {
       <nav className="sg-nav" aria-label="Workspace navigation"><Link href="/desk">Local demo</Link><Link href="/field">Field recorder</Link>
         {view && <><a href="#review">Review</a><a href="#shared-activity">Activity</a></>}
       </nav>
+      <ThemeSwitch />
     </header>
     <div className="sg-heading"><div><h1>{view ? PRECAST_FACTORY : "Controller workspace"}</h1>
       <p>{view ? "Shared pilot · Illustrative factory data" : "Review reports from enrolled field phones."}</p>

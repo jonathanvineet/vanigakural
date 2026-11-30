@@ -9,6 +9,7 @@ import type { ReplyLanguage } from "@/voice/languages";
 import { COPY, LANGUAGE_NAMES, readingScript, REAL_REPLIES, SPEECH_MODES } from "./copy";
 import { ParticleWave } from "./ParticleWave";
 import { useReadAloud } from "./useReadAloud";
+import { ThemeSwitch } from "@/ui/ThemeSwitch";
 
 const PAGE_LANGUAGES: { id: ReplyLanguage; label: string; lang: string }[] = [
   { id: "en", label: "EN", lang: "en-IN" },
@@ -57,6 +58,7 @@ export function Landing() {
         <nav aria-label="Sections" className="lp-links">
           <a href="#how">{c.nav.how}</a><a href="#languages">{c.nav.langs}</a><a href="#why">{c.nav.why}</a>
         </nav>
+        <ThemeSwitch className="lp-theme" />
         <div className="lp-lang" role="group" aria-label="Page language">
           {PAGE_LANGUAGES.map((l) => (
             <button key={l.id} lang={l.lang} aria-pressed={language === l.id} onClick={() => choose(l.id)}>{l.label}</button>

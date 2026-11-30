@@ -19,6 +19,7 @@ import { speechChunks } from "@/voice/speech";
 import { useConnection } from "@/pwa/connection";
 import { PwaControls } from "@/pwa/PwaControls";
 import { PlanBoard } from "@/ui/PlanBoard";
+import { ThemeSwitch } from "@/ui/ThemeSwitch";
 
 const labels: Record<SttEngine, string> = {
   wispr: "Wispr Flow", browser: "Browser speech", typed: "Typed", scripted: "Demo",
@@ -227,10 +228,13 @@ export function CommandCentre() {
           <a href="#entry">Log update</a><a href="#orders">Orders</a><a href="#stock">Materials</a><a href="#activity">Activity</a>
           <Link href="/controller">Shared controller</Link>
         </nav>
-        <label className="sg-role">Working as <select value={voice.role} disabled={demo.running || busy || recording}
-          onChange={(event) => voice.setRole(event.target.value as Role)}>
-          {ROLES.map((role) => <option key={role} value={role}>{roles[role]}</option>)}
-        </select></label>
+        <div className="sg-top-end">
+          <label className="sg-role">Working as <select value={voice.role} disabled={demo.running || busy || recording}
+            onChange={(event) => voice.setRole(event.target.value as Role)}>
+            {ROLES.map((role) => <option key={role} value={role}>{roles[role]}</option>)}
+          </select></label>
+          <ThemeSwitch />
+        </div>
       </header>
       <div className="sg-heading">
         <div><h1>{workspace.name}</h1><p>{workspace.id === "demo" ? "Fictional precast yard" : "Mock workspace"} · {date(risk.as_of)} {risk.as_of.slice(0, 4)} · IST</p></div>

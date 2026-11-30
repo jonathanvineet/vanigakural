@@ -22,9 +22,14 @@ export function ParticleWave({ speaking }: { speaking: boolean }) {
     if (!canvas || !ctx) return;
     const host = canvas.parentElement!;
     const still = window.matchMedia("(prefers-reduced-motion: reduce), (pointer: coarse), (max-width: 640px)");
-    const css = getComputedStyle(host);
-    const ink = css.getPropertyValue("--ink").trim() || "#1a1a1a";
-    const accent = css.getPropertyValue("--blue").trim() || "#0041ca";
+    // Colours follow the theme tokens; re-read whenever the theme or the device scheme changes.
+    let ink = "#1a1a1a", accent = "#0041ca";
+    const readColours = () => {
+      const css = getComputedStyle(host);
+      ink = css.getPropertyValue("--ink").trim() || ink;
+      accent = css.getPropertyValue("--blue").trim() || accent;
+    };
+    readColours();
 
     let width = 0, height = 0, centre = 0, gap = 9, dots: Dot[] = [];
     let raf = 0, running = false, onScreen = true, speak = 0;
@@ -127,6 +132,11 @@ export function ParticleWave({ speaking }: { speaking: boolean }) {
     const onResize = () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => setup(false), 150); };
     const onVisibility = () => (document.hidden ? stopLoop() : start());
     const onMode = () => setup(false);
+    const scheme = window.matchMedia("(prefers-color-scheme: dark)");
+    const onTheme = () => { readColours(); if (!running) draw(false); };
+    const themeObserver = new MutationObserver(onTheme);
+    themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    scheme.addEventListener("change", onTheme);
     const io = new IntersectionObserver(([entry]) => { onScreen = entry.isIntersecting; if (onScreen) start(); else stopLoop(); });
 
     setup(true);
@@ -138,6 +148,7 @@ export function ParticleWave({ speaking }: { speaking: boolean }) {
     still.addEventListener("change", onMode);
     return () => {
       stopLoop(); io.disconnect(); clearTimeout(resizeTimer);
+      themeObserver.disconnect(); scheme.removeEventListener("change", onTheme);
       host.removeEventListener("pointermove", onMove);
       host.removeEventListener("pointerleave", onLeave);
       window.removeEventListener("resize", onResize);

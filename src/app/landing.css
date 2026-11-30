@@ -119,7 +119,7 @@
 .lp-quote figcaption { margin-top: 1rem; color: var(--ink-2); font-size: .9rem; }
 
 .lp-ink { background: var(--ink); color: var(--cream); }
-.lp-cta ol { margin: 1.75rem 0 2.25rem; padding-left: 1.25rem; display: grid; gap: .4rem; color: #ffffebcc; max-width: 40rem; }
+.lp-cta ol { margin: 1.75rem 0 2.25rem; padding-left: 1.25rem; display: grid; gap: .4rem; color: color-mix(in srgb, var(--cream) 80%, transparent); max-width: 40rem; }
 
 .lp-footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem 2rem; padding-block: 1.75rem 2.5rem; font-size: .85rem; color: var(--ink-2); }
 .lp-footer p { margin: 0; }
@@ -158,3 +158,25 @@
   .lp-btn, .lp-links a, .lp-shot img, .lp-tabs button { transition: none; }
   .lp-shot:hover img { transform: none; }
 }
+
+/* Themes (see src/ui/theme.ts). Dark: Wispr ink. Night: dim and warm, no blue light. */
+:root[data-theme="dark"] .lp { --ink: #f4f4e2; --ink-2: #b4b4a6; --cream: #161615; --cream-2: #1e1e1c; --line: #ffffeb24; --blue: #7aa7ff; --blue-2: #a9c6ff; }
+:root[data-theme="night"] .lp { --ink: #e2c29a; --ink-2: #9f8566; --cream: #0c0a07; --cream-2: #13100b; --line: #e2c29a24; --blue: #e9a45f; --blue-2: #f2bd86; }
+@media (prefers-color-scheme: dark) { :root[data-theme="system"] .lp { --ink: #f4f4e2; --ink-2: #b4b4a6; --cream: #161615; --cream-2: #1e1e1c; --line: #ffffeb24; --blue: #7aa7ff; --blue-2: #a9c6ff; } }
+:root[data-theme="dark"] .lp, :root[data-theme="night"] .lp {
+  .lp-banner, .lp-ink { background: var(--cream-2); color: var(--ink); }
+  .lp-ink { border-block: 1px solid var(--line); }
+  .lp-cta ol { color: var(--ink-2); }
+  .lp-btn-light { background: var(--ink); color: var(--cream) !important; border-color: var(--ink); }
+}
+@media (prefers-color-scheme: dark) { :root[data-theme="system"] .lp {
+  .lp-banner, .lp-ink { background: var(--cream-2); color: var(--ink); }
+  .lp-ink { border-block: 1px solid var(--line); }
+  .lp-cta ol { color: var(--ink-2); }
+  .lp-btn-light { background: var(--ink); color: var(--cream) !important; border-color: var(--ink); }
+} }
+
+/* Theme picker in the landing nav: a pill select, its label kept for screen readers. */
+.lp-theme span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.lp-theme select { min-height: 40px; padding: 0 .8rem; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--ink); font: inherit; font-size: .85rem; cursor: pointer; }
+.lp-theme select:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
