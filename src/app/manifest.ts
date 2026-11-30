@@ -7,7 +7,7 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: "SupplyGuard",
     description: "Log factory updates and see which orders are at risk.",
     lang: "en-IN",
-    start_url: "/",
+    start_url: "/desk",
     scope: "/",
     display: "standalone",
     theme_color: "#080908",

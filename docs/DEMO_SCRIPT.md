@@ -9,7 +9,7 @@
 
 ## Offline playback
 
-Select **Run offline demo**. The dashboard advances automatically, with a longer pause on the at-risk state. Use **Stop demo** to interrupt playback or **Reset demo data** under Activity to return to the seed.
+On the production desk (`/desk`), select **Run offline demo**. The dashboard advances automatically, with a longer pause on the at-risk state. Use **Stop demo** to interrupt playback or **Reset demo data** under Activity to return to the seed.
 
 | Step | Outcome |
 |---|---|

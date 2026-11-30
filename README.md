@@ -12,7 +12,7 @@ Built for "India Runs on Voice" (Scaler × Wispr Flow), Track 04: Livelihoods an
 docker compose up --build
 ```
 
-Open http://localhost:3000. Compose starts without an environment file. The dashboard, typed updates, and offline scripted demo work without keys. The microphone offers browser speech if the Wispr key is missing and the browser supports speech recognition.
+Open http://localhost:3000 for the landing page (what SupplyGuard is, why it uses Wispr Flow, example phrases in English, Tamil, Hindi, Tanglish and Hinglish, and a read-aloud button). The production dashboard is at http://localhost:3000/desk. Add `?lang=ta` or `?lang=hi` to the landing URL for Tamil or Hindi. Compose starts without an environment file. The dashboard, typed updates, and offline scripted demo work without keys. The microphone offers browser speech if the Wispr key is missing and the browser supports speech recognition.
 
 ## Local development
 ```bash
@@ -35,7 +35,7 @@ npm run typecheck && npm test && npm run lint && npm run build
 
 ## Try the demo
 
-Select **Run offline demo** on the home screen. The demo confirms a partial rebar delivery, reports a three-day cement delay, shows the 5,040 kg shortfall affecting both casting lots, and approves the illustrative recovery purchase. Try “Bay Cement Supply cement will arrive three days late” as Owner to see the warning manually. Open **Open supplier deliveries** to compare promised dates with current ETAs. Use **Activity** to review, export, or reset the demo.
+Open the production desk at `/desk` and select **Run offline demo**. The demo confirms a partial rebar delivery, reports a three-day cement delay, shows the 5,040 kg shortfall affecting both casting lots, and approves the illustrative recovery purchase. Try “Bay Cement Supply cement will arrive three days late” as Owner to see the warning manually. Open **Open supplier deliveries** to compare promised dates with current ETAs. Use **Activity** to review, export, or reset the demo.
 
 The [precast data plan](docs/PRECAST_DATA_PLAN.md) explains the schema mapping, assumptions, and how to export the same mock rows to SQL.
 
@@ -55,7 +55,7 @@ The production build can be installed as a PWA. After the first successful onlin
 
 Set a private `FIELD_CONTROLLER_KEY` of at least 16 characters in `.env` for Compose, or `.env.local` for a local Next.js server. Start the app, sign in at `/controller`, and create a one-time field enrollment in **Enroll and manage field phones**. Open `/field` on the phone using the same HTTPS origin. See the [field install steps](docs/PWA.md#install-the-field-recorder).
 
-The shared pilot uses one seeded factory and a single application instance. Compose stores its state on the `workspace-data` volume. The key-free demo and local schema onboarding remain available at `/`, with separate browser-local data.
+The shared pilot uses one seeded factory and a single application instance. Compose stores its state on the `workspace-data` volume. The key-free demo and local schema onboarding remain available at `/desk`, with separate browser-local data.
 
 ## Speech languages
 

@@ -20,6 +20,8 @@ export function riskSummary(state: FactoryState, risk: RiskResult): string {
   const short = risk.materials.find((m) => m.shortfall > 0);
   const material = short && state.materials.find((m) => m.id === short.material_id);
   const name = material?.unit === "kg" ? material.name : material?.name.split(" ")[0];
-  return `${at.length === 1 ? "One order is" : `${numberToWords(at.length)} orders are`} at risk: ${list}.` +
+  return `${at.length === 1 ? "One order is" : `${cap(numberToWords(at.length))} orders are`} at risk: ${list}.` +
     (short ? ` ${name} shortfall is ${numberToWords(short.shortfall)} ${material?.unit === "kg" ? "kilograms" : "units"}.` : "");
 }
+
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);

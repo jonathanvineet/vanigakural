@@ -1,5 +1,14 @@
 # HANDOFF
 
+## Landing page (30 Nov 2026)
+
+`/` is now a landing page; the production dashboard is at `/desk` (installed app starts there). The page covers what SupplyGuard is, why it needs Wispr Flow, and verified example phrases in English, Tamil, Hindi, Tanglish and Hinglish, each with a Listen button. A page language switch (EN / தமிழ் / हिन्दी, or `?lang=ta|hi`) translates the whole page, and **Read this page aloud** reads it in that language with the device's voices. Colours come from the Scaler × Wispr Flow hackathon page; the layout follows 11x.com.
+
+- Checked in headless Chrome at 1440 px and a true 390 px viewport, in English, Tamil and Hindi. Tamil/Hindi needed looser line-height and no letter-spacing; that is in `src/app/landing.css`.
+- Not checked: actual speech output (headless has no voices). Try Read aloud on a phone with Tamil and Hindi voices installed.
+- Tamil and Hindi copy needs a native speaker's read-through.
+- Restored the fix for the risk summary starting with lowercase "two orders are at risk" (lost in an earlier reset), with a test.
+
 ## PWA (30 Nov 2026)
 
 Production builds generate the manifest icons and a versioned service worker. On the dashboard, **Available offline** means the worker controls the page. Offline mode keeps the app shell, typed updates, and local risk simulation available. ERP and speech provider requests bypass the worker cache. See [PWA.md](PWA.md) for install and deployment checks.

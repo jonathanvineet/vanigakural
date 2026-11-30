@@ -2,7 +2,7 @@
 
 ## Install on a phone
 
-Open the production app using an HTTPS URL that your phone can reach. For a desktop smoke test, run `docker compose up --build` and use `http://localhost:3000`. On the phone, `localhost` points to the phone itself.
+Open the production app using an HTTPS URL that your phone can reach. For a desktop smoke test, run `docker compose up --build` and use `http://localhost:3000`. The installed app opens on the production desk (`/desk`); the landing page is `/`. On the phone, `localhost` points to the phone itself.
 
 If the app is still running locally on your PC, use Tailscale Serve for a private HTTPS address. Connect the PC and phone to the same Tailscale network, then run this in an Administrator PowerShell window on the PC.
 

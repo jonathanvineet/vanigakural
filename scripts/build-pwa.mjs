@@ -37,7 +37,7 @@ async function generateWorker() {
     "/fonts/dm-serif-text-400-latin.woff2",
     "/fonts/dm-serif-text-400-latin-ext.woff2",
   ];
-  const shells = ["/", "/field"];
+  const shells = ["/", "/desk", "/field"];
   const assets = [...shells, "/manifest.webmanifest", "/field/manifest.webmanifest", "/favicon.ico", ...dashboardAssets,
     ...icons.map(({ path }) => "/" + path), ...staticFiles];
   const worker = await readFile(file("src/pwa/service-worker.js"), "utf8");

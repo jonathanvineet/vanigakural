@@ -1,0 +1,163 @@
+/* Landing page. Palette taken from the Scaler × Wispr Flow "India Runs on Voice" page
+   (hackos.scaler.com/wispr CSS variables) and wisprflow.ai: ink, cream, Wispr lilac, Scaler blue. */
+.lp {
+  --lp-ink: #1a1a1a;
+  --lp-ink-2: #4a4a43;
+  --lp-cream: #ffffeb;
+  --lp-cream-2: #f6f6e0;
+  --lp-paper: #f1f0ec;
+  --lp-lilac: #f0d7ff;
+  --lp-pink: #ffbcf2;
+  --lp-blue: #0041ca;
+  --lp-blue-2: #0033a3;
+  --lp-green: #034f46;
+  --lp-orange: #ffa946;
+  --lp-line: #1a1a1a26;
+  --lp-pad: clamp(16px, 4vw, 48px);
+  --lp-gutter: max(var(--lp-pad), calc((100% - 1180px) / 2 + var(--lp-pad)));
+  background: var(--lp-paper);
+  color: var(--lp-ink);
+  font-family: "Helvetica Neue", Arial, "Noto Sans Tamil", "Noto Sans Devanagari", "Nirmala UI", "Latha", "Mangal", system-ui, sans-serif;
+  min-height: 100vh;
+}
+.lp :focus-visible { outline: 3px solid var(--lp-blue); outline-offset: 3px; }
+.lp a { color: inherit; }
+
+.lp-banner {
+  background: var(--lp-blue); color: var(--lp-cream); text-align: center;
+  font-size: .82rem; padding: .55rem 16px; margin: 0; letter-spacing: .01em;
+}
+
+.lp-nav {
+  position: sticky; top: 0; z-index: 10;
+  display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;
+  padding: .7rem var(--lp-gutter);
+  background: color-mix(in srgb, var(--lp-cream) 92%, transparent);
+  backdrop-filter: blur(10px); border-bottom: 1px solid var(--lp-line);
+}
+.lp-brand { font-weight: 800; font-size: 1.15rem; letter-spacing: -.03em; text-decoration: none; display: flex; align-items: center; gap: .4rem; }
+.lp-mark { color: var(--lp-blue); font-size: .9rem; }
+.lp-links { display: flex; gap: 1.4rem; font-size: .92rem; }
+.lp-links a { text-decoration: none; opacity: .8; }
+.lp-links a:hover { opacity: 1; text-decoration: underline; text-underline-offset: 4px; }
+.lp-nav-end { margin-left: auto; display: flex; align-items: center; gap: .6rem; }
+.lp-lang { display: flex; border: 1px solid var(--lp-line); border-radius: 999px; padding: 3px; background: var(--lp-cream); }
+.lp-lang button { border: 0; background: transparent; border-radius: 999px; padding: .4rem .7rem; min-height: 36px; font: inherit; font-size: .85rem; cursor: pointer; color: var(--lp-ink); }
+.lp-lang button[aria-pressed="true"] { background: var(--lp-ink); color: var(--lp-cream); }
+
+.lp-pill {
+  display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+  min-height: 44px; padding: .7rem 1.3rem; border-radius: 999px;
+  font: inherit; font-weight: 650; font-size: .95rem; text-decoration: none; cursor: pointer;
+  border: 1px solid transparent; transition: transform .15s ease, background .15s ease;
+}
+.lp-pill:hover { transform: translateY(-1px); }
+.lp-pill-ink { background: var(--lp-ink); color: var(--lp-cream) !important; }
+.lp-pill-cream { background: var(--lp-cream); color: var(--lp-ink) !important; }
+.lp-pill-ghost { background: transparent; color: var(--lp-cream); border-color: color-mix(in srgb, var(--lp-cream) 60%, transparent); }
+.lp-pill-ghost[aria-pressed="true"], .lp-pill-blue[aria-pressed="true"] { background: var(--lp-lilac); color: var(--lp-ink); border-color: var(--lp-lilac); }
+.lp-pill-blue { background: var(--lp-blue); color: var(--lp-cream); }
+.lp-pill-blue:hover { background: var(--lp-blue-2); }
+
+/* Hero: full-bleed photograph, headline slammed flush-left (11x composition). */
+.lp-hero {
+  position: relative; min-height: min(92vh, 860px); display: flex; flex-direction: column; justify-content: space-between;
+  color: var(--lp-cream);
+  background:
+    linear-gradient(90deg, #1a1a1aee 0%, #1a1a1ab3 45%, #1a1a1a33 100%),
+    linear-gradient(0deg, #0033a399 0%, transparent 40%),
+    url("/production-hall.webp") center / cover no-repeat, var(--lp-ink);
+}
+.lp-hero-inner { padding: clamp(3rem, 9vw, 7.5rem) var(--lp-gutter) 2rem; }
+.lp-hero h1 {
+  font-size: clamp(2.6rem, 8.2vw, 7rem); line-height: .98; letter-spacing: -.045em; font-weight: 800;
+  margin: 0; max-width: 13ch; text-wrap: balance;
+}
+.lp-hero hr { border: 0; border-top: 1px solid color-mix(in srgb, var(--lp-cream) 55%, transparent); width: min(520px, 100%); margin: 1.8rem 0 1.2rem; }
+.lp-hero-sub { font-size: clamp(1.02rem, 1.6vw, 1.25rem); line-height: 1.55; max-width: 46ch; margin: 0 0 1.8rem; color: #ffffebdd; }
+.lp-actions { display: flex; flex-wrap: wrap; gap: .75rem; }
+.lp-read-status { min-height: 1.4em; margin: .9rem 0 0; font-size: .9rem; color: var(--lp-lilac); }
+
+.lp-strip {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.6rem;
+  padding: 1.1rem var(--lp-gutter); border-top: 1px solid #ffffeb33;
+  font-size: clamp(.95rem, 1.6vw, 1.15rem); font-weight: 600; background: #1a1a1a55;
+}
+.lp-strip-label { font-size: .75rem; text-transform: uppercase; letter-spacing: .12em; opacity: .7; font-weight: 500; }
+.lp-strip-sep { opacity: .5; }
+.lp-strip-brand { font-family: "DM Serif Text", Georgia, serif; font-weight: 400; color: var(--lp-lilac); }
+
+/* Sections */
+.lp-section { padding: clamp(4rem, 9vw, 7.5rem) clamp(16px, 4vw, 48px); max-width: 1180px; margin: 0 auto; }
+.lp-kicker { text-transform: uppercase; letter-spacing: .14em; font-size: .75rem; font-weight: 700; color: var(--lp-blue); margin: 0 0 .9rem; }
+.lp h2 { font-family: "DM Serif Text", Georgia, "Noto Serif Tamil", "Noto Serif Devanagari", serif; font-weight: 400;
+  font-size: clamp(2rem, 4.6vw, 3.6rem); line-height: 1.05; letter-spacing: -.02em; margin: 0 0 1rem; max-width: 20ch; text-wrap: balance; }
+.lp-lead { font-size: clamp(1.02rem, 1.5vw, 1.2rem); line-height: 1.6; max-width: 60ch; color: var(--lp-ink-2); margin: 0; }
+.lp h3 { font-size: 1.15rem; font-weight: 750; margin: 0 0 .45rem; letter-spacing: -.015em; }
+
+.lp-steps { list-style: none; padding: 0; margin: 3rem 0 0; display: grid; gap: 0; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--lp-ink); }
+.lp-steps li { padding: 1.6rem 1.6rem 0 0; }
+.lp-steps li + li { padding-left: 1.6rem; border-left: 1px solid var(--lp-line); }
+.lp-steps p { margin: 0; line-height: 1.55; color: var(--lp-ink-2); }
+.lp-step-no { display: block; font-size: .8rem; font-weight: 700; color: var(--lp-blue); margin-bottom: 1.4rem; }
+
+.lp-stats { background: var(--lp-green); color: var(--lp-cream); padding: clamp(3rem, 7vw, 5.5rem) var(--lp-gutter); }
+.lp-stats-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .5rem 2rem; }
+.lp-stats h2 { color: var(--lp-cream); margin: 0; }
+.lp-stats-head p { margin: 0; color: var(--lp-lilac); font-size: .9rem; }
+.lp-stats dl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; margin-top: 2.5rem; border-top: 1px solid #ffffeb55; }
+.lp-stats dl div { padding: 1.4rem 1.4rem 0 0; display: flex; flex-direction: column-reverse; gap: .4rem; }
+.lp-stats dl div + div { padding-left: 1.4rem; border-left: 1px solid #ffffeb33; }
+.lp-stats dd { margin: 0; font-size: clamp(3rem, 8vw, 6rem); font-weight: 800; letter-spacing: -.05em; line-height: 1; }
+.lp-stats dt { font-size: .95rem; color: #ffffebcc; }
+
+.lp-cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; margin-top: 3rem; }
+.lp-cards article { background: var(--lp-lilac); border-radius: 18px; padding: 1.6rem; }
+.lp-cards article:nth-child(2) { background: var(--lp-cream); border: 1px solid var(--lp-line); }
+.lp-cards article:nth-child(3) { background: var(--lp-cream-2); border: 1px solid var(--lp-line); }
+.lp-cards article:nth-child(4) { background: var(--lp-pink); }
+.lp-cards p { margin: 0; line-height: 1.55; }
+.lp-note { margin: 1.6rem 0 0; font-size: .92rem; color: var(--lp-ink-2); max-width: 70ch; border-left: 3px solid var(--lp-orange); padding-left: .9rem; }
+
+.lp-languages { border-top: 1px solid var(--lp-line); }
+.lp-tabs { display: flex; gap: .5rem; margin: 2.5rem 0 1.25rem; overflow-x: auto; padding-bottom: 4px; }
+.lp-tabs button { flex: none; min-height: 44px; padding: .55rem 1.1rem; border-radius: 999px; border: 1px solid var(--lp-ink); background: transparent; font: inherit; font-weight: 600; cursor: pointer; color: var(--lp-ink); }
+.lp-tabs button[aria-selected="true"] { background: var(--lp-ink); color: var(--lp-cream); }
+.lp-phrases { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1rem; }
+.lp-phrases li { background: var(--lp-cream); border: 1px solid var(--lp-line); border-radius: 18px; padding: 1.25rem; display: flex; flex-direction: column; gap: .6rem; }
+.lp-phrase-meta { display: flex; flex-wrap: wrap; gap: .4rem; font-size: .78rem; }
+.lp-role { background: var(--lp-ink); color: var(--lp-cream); border-radius: 999px; padding: .15rem .6rem; font-weight: 600; }
+.lp-after { color: var(--lp-ink-2); }
+.lp-say { font-size: 1.3rem; font-weight: 650; line-height: 1.35; margin: .2rem 0 0; letter-spacing: -.01em; }
+.lp-result { margin: 0; color: var(--lp-ink-2); line-height: 1.45; flex: 1; }
+.lp-listen { align-self: flex-start; min-height: 40px; display: inline-flex; gap: .45rem; align-items: center; border: 0; border-radius: 999px; background: var(--lp-blue); color: var(--lp-cream); padding: .5rem 1rem; font: inherit; font-weight: 600; font-size: .88rem; cursor: pointer; }
+.lp-listen:hover { background: var(--lp-blue-2); }
+.lp-listen[aria-pressed="true"] { background: var(--lp-lilac); color: var(--lp-ink); }
+
+.lp-voice { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 2rem; border-top: 1px solid var(--lp-line); }
+
+.lp-try { background: var(--lp-ink); color: var(--lp-cream); padding: clamp(4rem, 9vw, 7rem) var(--lp-gutter); }
+.lp-try h2 { color: var(--lp-cream); }
+.lp-try ol { padding-left: 1.3rem; margin-block: 1.5rem 2.2rem; display: grid; gap: .6rem; font-size: 1.1rem; line-height: 1.5; }
+.lp-try ol { max-width: 60ch; }
+
+.lp-footer { padding: 1.6rem var(--lp-gutter) 2.4rem; font-size: .85rem; color: var(--lp-ink-2); text-align: center; }
+
+@media (max-width: 760px) {
+  .lp-links { display: none; }
+  .lp-nav-end { margin-left: auto; }
+  .lp-nav-end .lp-pill { display: none; }
+  .lp-steps, .lp-stats dl, .lp-cards { grid-template-columns: 1fr; }
+  .lp-steps li, .lp-steps li + li { padding: 1.4rem 0; border-left: 0; border-bottom: 1px solid var(--lp-line); }
+  .lp-stats dl div, .lp-stats dl div + div { padding: 1.2rem 0; border-left: 0; border-bottom: 1px solid #ffffeb33; }
+  .lp-hero { min-height: auto; }
+  .lp-actions .lp-pill { flex: 1 1 100%; }
+}
+@media (prefers-reduced-motion: reduce) { .lp-pill { transition: none; } .lp-pill:hover { transform: none; } }
+
+/* Tamil and Devanagari need room: tight tracking breaks conjuncts and clips vowel signs. */
+.lp:lang(ta) h1, .lp:lang(hi) h1 { letter-spacing: 0; line-height: 1.22; font-size: clamp(2.3rem, 6.6vw, 5.6rem); }
+.lp:lang(ta) h2, .lp:lang(hi) h2 { letter-spacing: 0; line-height: 1.3; }
+.lp:lang(ta) .lp-kicker, .lp:lang(hi) .lp-kicker,
+.lp:lang(ta) .lp-strip-label, .lp:lang(hi) .lp-strip-label { letter-spacing: 0; text-transform: none; font-size: .85rem; }
+.lp:lang(ta) .lp-stats dd, .lp:lang(hi) .lp-stats dd { letter-spacing: -.03em; }

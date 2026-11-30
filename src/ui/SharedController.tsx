@@ -83,7 +83,7 @@ export function SharedController() {
 
   return <main className="sg-shell sg-controller">
     <header className="sg-top"><strong className="sg-brand">SupplyGuard Controller</strong>
-      <nav className="sg-nav" aria-label="Workspace navigation"><Link href="/">Local demo</Link><Link href="/field">Field recorder</Link>
+      <nav className="sg-nav" aria-label="Workspace navigation"><Link href="/desk">Local demo</Link><Link href="/field">Field recorder</Link>
         {view && <><a href="#review">Review</a><a href="#shared-activity">Activity</a></>}
       </nav>
     </header>

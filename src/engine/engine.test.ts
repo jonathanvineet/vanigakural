@@ -28,6 +28,10 @@ describe("engine: Kumar Traders 3 days late (section 8 targets)", () => {
     const r = simulate(delayed(), TODAY);
     expect(r.materials.find((m) => m.material_id === "aluminium_sheet")!.shortfall).toBe(180);
   });
+  it("risk summary starts with a capital letter", async () => {
+    const { riskSummary } = await import("@/engine/answers");
+    expect(riskSummary(delayed(), simulate(delayed(), TODAY))).toMatch(/^Two orders are at risk: ORD-104/);
+  });
   it("both orders at risk", () => {
     const r = simulate(delayed(), TODAY);
     expect(r.at_risk_order_ids).toEqual(["ORD-104", "ORD-107"]);
