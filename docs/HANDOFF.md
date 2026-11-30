@@ -2,13 +2,14 @@
 
 ## Landing page (30 Nov 2026)
 
-`/` is the landing page; the production dashboard is at `/desk` (the installed app starts there). Built with the Inspo MCP from the 11x.com reference (`11x-com`): black banner, sticky nav over a full-bleed photo hero, centred section openers, two tall cards with floating UI chips, feature cards with mini UI, a dark band with scrolling phrase chips and a cream product card (real `/desk` screenshot, four "Why Wispr Flow" tabs), a read-aloud audio player, a pastel results bento, and a CTA card with glass footer. Colours are the Scaler × Wispr Flow hackathon page's own CSS variables.
+`/` is the landing page; the production dashboard is at `/desk` (the installed app starts there). Redesigned to be minimal after review against the ui-ux-pro-max and taste-skill rule sets: ink on Wispr Flow cream with one Scaler-blue accent, no violet, no gradients, no marquees or scroll fade-ins, real product output only.
 
-- Copy is in English, Tamil and Hindi (`?lang=ta|hi` or the switch). **Listen to this page** reads it aloud with the device's voices, ≤35 words per part; each example phrase has its own Listen button.
-- Every example phrase, and every app reply the page quotes, is checked against the real controller in `src/ui/landing/copy.test.ts`.
-- `public/landing/desk-at-risk.webp` is a real capture of `/desk` mid-demo (headless Chrome over CDP).
-- Checked at 1440 px and a 390×844 phone (no horizontal overflow) in English and Hindi, Tamil earlier. Not checked: real speech output (headless has no voices) and a native read of the Tamil/Hindi copy.
-- **If `localhost:3000` still shows the old dashboard at `/`:** the offline service worker from an earlier production run is serving its cached copy. Press the update button in the dashboard's banner, or DevTools → Application → Service workers → Unregister, then reload.
+- **One effect:** `src/ui/landing/ParticleWave.tsx`, a canvas dot-matrix voice waveform. On desktop with a mouse it assembles once on load, breathes, scatters away from the cursor on a spring (dots near the pointer turn blue), and pulses while **Listen to this page** is reading. It pauses when off screen or in a hidden tab. Phones, touch screens and reduced motion get one still frame, and the page keeps only the essentials there (the dashboard screenshot is hidden).
+- Copy in English, Tamil and Hindi (`?lang=ta|hi` or the switch). Read-aloud uses the device's voices, ≤35 words per part.
+- Every example phrase and every quoted app reply is checked against the real controller in `src/ui/landing/copy.test.ts`.
+- Checked by driving Chrome over CDP at 1440×900 (assembly, rest, cursor interaction), 1024×768 and 390×844: no horizontal overflow, canvas sized correctly at each width. Not checked: real speech output, and a native read of the Tamil/Hindi copy.
+- The dashboard and field recorder were not changed.
+- **If `localhost:3000` still shows the old dashboard at `/`:** an offline service worker from an earlier production run is serving its cached copy. Press the update button in the dashboard's banner, or DevTools → Application → Service workers → Unregister, then reload.
 
 ## PWA (30 Nov 2026)
 
