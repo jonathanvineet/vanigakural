@@ -1,0 +1,8 @@
+services:
+  supplyguard:
+    environment:
+      PARAKEET_URL: http://parakeet:8092
+  parakeet:
+    build: ./services/parakeet
+    volumes:
+      - ./.parakeet/model:/models:ro

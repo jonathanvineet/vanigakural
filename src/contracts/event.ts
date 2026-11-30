@@ -46,7 +46,7 @@ export const ExtractedEventSchema = z.object({
 });
 export type ExtractedEvent = z.infer<typeof ExtractedEventSchema>;
 
-export const STT_ENGINES = ["wispr", "browser", "typed", "scripted"] as const;
+export const STT_ENGINES = ["wispr", "parakeet", "browser", "typed", "scripted"] as const;
 export type SttEngine = (typeof STT_ENGINES)[number];
 
 export const EVENT_SOURCES = ["voice", "typed", "demo"] as const;

@@ -23,7 +23,7 @@ import { Dock } from "@/ui/Dock";
 import { applyTheme, isTheme, THEMES, type Theme } from "@/ui/theme";
 
 const labels: Record<SttEngine, string> = {
-  wispr: "Wispr Flow", browser: "Browser speech", typed: "Typed", scripted: "Demo",
+  wispr: "Wispr Flow", parakeet: "NVIDIA Parakeet", browser: "Browser speech", typed: "Typed", scripted: "Demo",
 };
 const roles: Record<Role, string> = { owner: "Owner", staff: "Warehouse", production: "Production" };
 const subscribe = () => () => {};
@@ -41,7 +41,7 @@ export function CommandCentre() {
     if (sample) updateSpeaker((profile) => learnFrom(profile, sample));
   });
   const heard = voice.transcript;
-  const detectedMode = useMemo(() => heard && (heard.engine === "wispr" || heard.engine === "browser")
+  const detectedMode = useMemo(() => heard && (heard.engine === "wispr" || heard.engine === "parakeet" || heard.engine === "browser")
     ? detectSpeechMode(heard.raw_text, heard.detected_language) : null, [heard]);
   const app = useAppStore();
   const [onboarding, setOnboarding] = useState(false);
@@ -313,7 +313,7 @@ export function CommandCentre() {
             </button>
             {(busy || recording) && voice.state !== "EXTRACTING" &&
               <button onClick={voice.cancelTalking}>{t.cancel}</button>}
-            <small className="sg-engine-note">{t.voiceBy}</small>
+            <small className="sg-engine-note">{active.input === "en" ? "NVIDIA Parakeet · Wispr Flow" : t.voiceBy}</small>
           </div>
           {recording && <div><label>Microphone level <meter min={0} max={1} value={Math.min(1, voice.level * 4)} /></label>
             {voice.tooQuiet && <p role="status">Too quiet. Move closer to the microphone.</p>}</div>}
@@ -365,7 +365,7 @@ export function CommandCentre() {
             {voice.notice && <p>{voice.notice}</p>}
             {voice.error && <p className="sg-warning">{voice.error.message}</p>}
             {voice.transcript && <p className="sg-transcript"><strong>{labels[voice.transcript.engine]}
-              {voice.transcript.engine === "wispr" && [
+              {(voice.transcript.engine === "wispr" || voice.transcript.engine === "parakeet") && [
                 voice.transcript.latency_ms != null ? ` ${(voice.transcript.latency_ms / 1000).toFixed(1)} s` : "",
                 voice.transcript.detected_language ? ` · ${voice.transcript.detected_language}` : "",
               ].join("")}</strong> · {voice.transcript.raw_text}

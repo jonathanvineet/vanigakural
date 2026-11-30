@@ -3,6 +3,8 @@
 
 One line each: date: decision (reason).
 
+- 2026-11-30: Add Parakeet as the optional local English speech provider. Extend transcription provenance with `parakeet` for desk logs and shared field submissions. Auto and multilingual modes keep their existing provider path.
+
 - 2026-11-28: Add browser-local schema onboarding with validated mock workspace blueprints and workspace-scoped stock, activity and speech vocabulary. Widen event IDs for generated mock catalog entries. Keep uploaded files outside persisted state.
 
 - 2026-11-28: Extend the event enums and order inputs for the fictional casting yard. Keep the aluminium fixture for regression and use a separate browser storage key for the new yard. See [PRECAST_DATA_PLAN.md](PRECAST_DATA_PLAN.md).

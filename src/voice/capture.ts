@@ -3,6 +3,7 @@ import type { TranscriptMeta, VoiceController } from "./controller";
 import { toWav } from "./wav";
 import { transcribeWispr, warmUpWispr } from "./wispr";
 import { recognitionMode, type RecognitionSettings } from "./languages";
+import { parakeetAvailable, transcribeParakeet } from "./parakeet";
 
 type Recognition = {
   lang: string;
@@ -19,6 +20,7 @@ export class VoiceCapture {
   private finish: (() => void) | null = null;
   private lastAudio: string | null = null;
   private recordedLanguage: RecognitionSettings = { mode: "en" };
+  private provider: "parakeet" | "wispr" = "wispr";
   private observeSpeech: TranscriptMeta["onUsableSpeech"];
 
   constructor(private controller: Pick<VoiceController, "setLevel" | "setState" | "submit" | "setNotice" | "speechDictionary" | "retry"> & {
@@ -42,6 +44,7 @@ export class VoiceCapture {
 
   async start(browserOnly = false, language: RecognitionSettings = { mode: "en" }, observeSpeech?: TranscriptMeta["onUsableSpeech"]) {
     if (this.active) return;
+    window.speechSynthesis?.cancel();
     this.lastAudio = null;
     this.recordedLanguage = language;
     this.observeSpeech = observeSpeech;
@@ -58,6 +61,14 @@ export class VoiceCapture {
         await this.browser(work, "Browser speech selected.");
         return;
       }
+      if (await parakeetAvailable(language, work.signal)) {
+        if (work.signal.aborted) return;
+        this.provider = "parakeet";
+        await this.record(work);
+        return;
+      }
+      if (work.signal.aborted) return;
+      this.provider = "wispr";
       const response = await fetch("/api/wispr-token", {
         cache: "no-store", signal: AbortSignal.any([work.signal, AbortSignal.timeout(3000)]),
       });
@@ -135,7 +146,7 @@ export class VoiceCapture {
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
       throw new Error("Microphone recording requires a supported browser on HTTPS or localhost.");
     }
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1 } });
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
     let context: AudioContext | undefined;
     let frame = 0;
     try {
@@ -153,8 +164,9 @@ export class VoiceCapture {
         frame = requestAnimationFrame(meter);
       };
       const recorder = new MediaRecorder(stream);
-      this.controller.setNotice("Recording for Wispr Flow.");
+      this.controller.setNotice(this.provider === "parakeet" ? "Recording for NVIDIA Parakeet." : "Recording for Wispr Flow.");
       frame = requestAnimationFrame(meter);
+      let timedOut = false;
       const blob = await new Promise<Blob>((resolve, reject) => {
         const chunks: Blob[] = [];
         const stop = () => { if (recorder.state === "recording") recorder.stop(); };
@@ -162,7 +174,7 @@ export class VoiceCapture {
           clearTimeout(timer);
           work.signal.removeEventListener("abort", stop);
         };
-        const timer = setTimeout(stop, 30_000);
+        const timer = setTimeout(() => { timedOut = true; stop(); }, 30_000);
         this.finish = stop;
         work.signal.addEventListener("abort", stop, { once: true });
         recorder.ondataavailable = (event) => chunks.push(event.data);
@@ -173,10 +185,13 @@ export class VoiceCapture {
       cancelAnimationFrame(frame);
       stream.getTracks().forEach((track) => track.stop());
       if (work.signal.aborted) return;
+      if (timedOut && this.provider === "parakeet") throw new Error("The recording reached 30 seconds. Record a shorter update.");
       this.controller.setLevel(0, false);
-      this.controller.setState("TRANSCRIBING", { notice: "Transcribing with Wispr Flow…" });
-      this.lastAudio = await toWav(blob, context, CONFIG.wispr.sampleRate);
-      if (!work.signal.aborted) await this.send(work);
+      this.controller.setState("TRANSCRIBING", { notice: this.provider === "parakeet" ? "Transcribing with NVIDIA Parakeet…" : "Transcribing with Wispr Flow…" });
+      const audio = await toWav(blob, context, CONFIG.wispr.sampleRate);
+      if (work.signal.aborted) return;
+      this.lastAudio = audio;
+      await this.send(work);
     } finally {
       cancelAnimationFrame(frame);
       stream.getTracks().forEach((track) => track.stop());
@@ -186,8 +201,10 @@ export class VoiceCapture {
 
   private async send(work: AbortController) {
     if (!this.lastAudio) return;
-    const result = await transcribeWispr(this.lastAudio, AbortSignal.any([work.signal, AbortSignal.timeout(15_000)]),
-      this.recordedLanguage, this.controller.speechDictionary());
+    const result = this.provider === "parakeet"
+      ? await transcribeParakeet(this.lastAudio, AbortSignal.any([work.signal, AbortSignal.timeout(27_000)]))
+      : await transcribeWispr(this.lastAudio, AbortSignal.any([work.signal, AbortSignal.timeout(15_000)]),
+        this.recordedLanguage, this.controller.speechDictionary());
     if (work.signal.aborted) return;
     this.lastAudio = null;
     this.controller.setNotice(null);
@@ -200,10 +217,15 @@ export class VoiceCapture {
     this.recordedLanguage = language;
     const work = new AbortController();
     this.active = work;
-    this.controller.setState("TRANSCRIBING", { notice: "Retrying Wispr Flow…", error: null });
-    try { await this.send(work); }
-    catch {
-      if (!work.signal.aborted) this.error("stt_failed", "Wispr Flow could not transcribe this recording. Try browser speech or type your update.");
+    this.controller.setState("TRANSCRIBING", { notice: this.provider === "parakeet" ? "Retrying NVIDIA Parakeet…" : "Retrying Wispr Flow…", error: null });
+    try {
+      // The user can change the language before retrying. Check the provider again.
+      const available = await parakeetAvailable(language, work.signal);
+      if (work.signal.aborted) return;
+      this.provider = available ? "parakeet" : "wispr";
+      await this.send(work);
+    } catch (error) {
+      if (!work.signal.aborted) this.error("stt_failed", `${error instanceof Error ? error.message : "Transcription failed."} Try browser speech or type your update.`);
     } finally {
       if (this.active === work) this.active = null;
     }

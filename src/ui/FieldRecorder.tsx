@@ -43,6 +43,7 @@ export function FieldRecorder() {
   const [typeOpen, setTypeOpen] = useState(false);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [voiceState, setVoiceState] = useState<VoiceState>("IDLE");
+  const [retryAudio, setRetryAudio] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [quiet, setQuiet] = useState(false);
   const [queued, setQueued] = useState<Submission[]>([]);
@@ -62,7 +63,10 @@ export function FieldRecorder() {
       setState: (state, extra) => {
         setVoiceState(state);
         if (extra && "notice" in extra) reportNotice(extra.notice ?? null);
-        if (extra && "error" in extra) setError(extra.error?.message ?? "");
+        if (extra && "error" in extra) {
+          setError(extra.error?.message ?? "");
+          setRetryAudio(Boolean(extra.error?.retryable));
+        }
       },
       getSnapshot: () => ({ notice: captureNotice.current }),
       setNotice: reportNotice,
@@ -235,7 +239,6 @@ export function FieldRecorder() {
       <button className={`sg-primary sg-field-record ${recording ? "sg-recording" : ""}`} disabled={busy || (!online && !recording)}
         onClick={() => {
           if (recording) { capture.stop(); return; }
-          window.speechSynthesis?.cancel();
           void capture.start(false, { mode: profile.input, usual: profile.usual });
         }}>
         <svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true">
@@ -246,6 +249,7 @@ export function FieldRecorder() {
       </button>
       {recording && quiet && <p role="status">Move closer to the microphone.</p>}
       {notice && <p role="status">{notice}</p>}
+      {retryAudio && online && !recording && !busy && <button onClick={() => void capture.retry({ mode: profile.input, usual: profile.usual })}>Retry recording</button>}
       {error && online && !recording && !busy && <button onClick={() => void capture.start(true, { mode: profile.input, usual: profile.usual })}>Try browser speech</button>}
       {draft && <section className="sg-field-reply" aria-label="Check your update">
         <p>{draft.update.edited ?? draft.update.raw}</p><strong lang={REPLY_LANGUAGES[profile.reply].locale}>{readback}</strong>

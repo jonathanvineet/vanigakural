@@ -1,8 +1,11 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { POST as extract } from "@/app/api/extract/route";
+import { GET as parakeetStatus, POST as parakeetProxy } from "@/app/api/parakeet/route";
 import { GET as wisprStatus, POST as wisprToken } from "@/app/api/wispr-token/route";
 import { extractLocal } from "@/nlu/extractLocal";
 import { transcribeWispr, warmUpWispr } from "./wispr";
+import { parakeetAvailable, transcribeParakeet } from "./parakeet";
+import { encodeWav } from "./wav";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -74,4 +77,41 @@ it("accepts validated online extraction and rejects out-of-range quantities", as
     .mockResolvedValueOnce(reply({ ...event, quantity: -1 })));
   expect(await (await extract(request({ text: "200 M6 rivets received" }))).json()).toEqual({ event });
   expect((await extract(request({ text: "200 M6 rivets received" }))).status).toBe(502);
+});
+
+it("checks Parakeet only for explicit English recordings", async () => {
+  const upstream = vi.fn().mockResolvedValue(Response.json({ configured: true }));
+  vi.stubGlobal("fetch", upstream);
+  const signal = new AbortController().signal;
+  expect(await parakeetAvailable({ mode: "auto", usual: "en" }, signal)).toBe(false);
+  expect(await parakeetAvailable({ mode: "ta" }, signal)).toBe(false);
+  expect(await parakeetAvailable({ mode: "hi" }, signal)).toBe(false);
+  expect(await parakeetAvailable({ mode: "hinglish" }, signal)).toBe(false);
+  expect(await parakeetAvailable({ mode: "en" }, signal)).toBe(true);
+  expect(upstream).toHaveBeenCalledTimes(1);
+});
+
+it("forwards bounded WAV bytes and preserves Parakeet transcript attribution", async () => {
+  vi.stubEnv("PARAKEET_URL", "http://parakeet:8092");
+  const realWav = encodeWav(new Float32Array(16000), 16000);
+  const upstream = vi.fn()
+    .mockResolvedValueOnce(Response.json({ ready: true }))
+    .mockResolvedValueOnce(Response.json({ text: " 400 kilograms of rebar received. " }))
+    .mockResolvedValueOnce(Response.json({ error: "silence" }, { status: 422 }));
+  vi.stubGlobal("fetch", upstream);
+  expect(await parakeetStatus().then((response) => response.json())).toEqual({ configured: true });
+  const wavRequest = (body: ArrayBuffer) => new Request("http://localhost/api/parakeet", {
+    method: "POST", headers: { "Content-Type": "audio/wav" }, body,
+  });
+  expect((await parakeetProxy(wavRequest(new ArrayBuffer(960045)))).status).toBe(413);
+  expect((await parakeetProxy(request({}))).status).toBe(415);
+  expect(await (await parakeetProxy(wavRequest(realWav))).json()).toEqual({ text: "400 kilograms of rebar received." });
+  expect(upstream.mock.calls[1][1].body).toEqual(new Uint8Array(realWav));
+  expect((await parakeetProxy(wavRequest(realWav))).status).toBe(422);
+
+  const proxy = vi.fn().mockResolvedValue(Response.json({ text: "Yes." }));
+  vi.stubGlobal("fetch", proxy);
+  expect(await transcribeParakeet(btoa("RIFF"), new AbortController().signal))
+    .toMatchObject({ text: "Yes.", meta: { engine: "parakeet" } });
+  expect(Array.from(proxy.mock.calls[0][1].body)).toEqual([82, 73, 70, 70]);
 });

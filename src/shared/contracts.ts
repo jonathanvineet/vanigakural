@@ -7,7 +7,7 @@ export const fieldRole = z.enum(["staff", "production"]);
 export const note = z.string().trim().min(1).max(1000);
 export const optionalNote = note.nullable();
 export const submission = z.object({
-  id: z.uuid(), raw: note, edited: optionalNote, source: z.enum(["typed", "wispr", "browser"]),
+  id: z.uuid(), raw: note, edited: optionalNote, source: z.enum(["typed", "wispr", "parakeet", "browser"]),
   action: z.enum(["confirmed", "review", "discarded"]),
   quantity: z.number().finite().positive().max(Number.MAX_SAFE_INTEGER).nullable(),
 });

@@ -2,6 +2,8 @@
 
 # dependencies
 /node_modules
+/.parakeet/
+__pycache__/
 /.npm-cache
 /.pnp
 .pnp.*

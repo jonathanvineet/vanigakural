@@ -59,6 +59,8 @@ The shared pilot uses one seeded factory and a single application instance. Comp
 
 ## Speech languages
 
+For English speech on your own server, see the [NVIDIA Parakeet setup](docs/PARAKEET.md).
+
 Speech starts in **Auto**. On a shared phone, open **Speech settings** to add a named speaker, then use the **Speaker** selector when handing off the phone. Profiles and the last selected speaker are saved in this browser. The factory role is managed separately.
 
 After three matching usable recordings, Auto remembers a usual input mode. If three of the latest five usable recordings suggest a different mode, the app asks before switching. Wispr still receives all three language hints in Auto so a speaker can change languages mid-session. Browser recognition uses a single locale, chosen from the profile when available. Open **Speech settings** to override the input mode or change it before retrying a failed Wispr transcription.

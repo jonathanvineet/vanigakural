@@ -142,7 +142,7 @@ export class VoiceController {
       this.set({ notice: "Online extraction failed, used offline extractor." });
     }
     if (request !== this.revision) return;
-    const observeSpeech = !original && (meta.engine === "wispr" || meta.engine === "browser") &&
+    const observeSpeech = !original && (meta.engine === "wispr" || meta.engine === "parakeet" || meta.engine === "browser") &&
       meta.onUsableSpeech && event.confidence >= 0.9 && event.needs_clarification.length === 0
       ? () => meta.onUsableSpeech?.(text, meta.detected_language) : null;
     if (meta.engine === "scripted") extractor = "scripted";
