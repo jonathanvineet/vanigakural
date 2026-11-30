@@ -3,8 +3,8 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev --turbopack",
-    "build": "next build --turbopack",
+    "dev": "node scripts/build-pwa.mjs icons && next dev --turbopack",
+    "build": "node scripts/build-pwa.mjs icons && next build --turbopack && node scripts/build-pwa.mjs worker",
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",

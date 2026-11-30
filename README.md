@@ -47,6 +47,10 @@ Select **Onboard** and choose a SQL schema export or JSON schema manifest. Revie
 
 The optional `GET /api/erp/orders` endpoint supports a server-configured read-only ERP adapter. See [ERP integration](ERP_INTEGRATION.md) for configuration, response mapping, and vendor-specific adapter requirements.
 
+## Install and work offline
+
+The production build can be installed as a PWA. After the first successful online load, wait for **Available offline**. Typed updates, the mock workspace, and the risk engine are available when disconnected. See the [PWA guide](PWA.md) for Android and iOS installation, offline checks, and updates.
+
 ## Speech languages
 
 Speech starts in **Auto**. On a shared phone, open **Speech settings** to add a named speaker, then use the **Speaker** selector when handing off the phone. Profiles and the last selected speaker are saved in this browser. The factory role is managed separately.

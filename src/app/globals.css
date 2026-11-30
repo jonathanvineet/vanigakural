@@ -19,6 +19,8 @@ body { background: var(--paper); color: var(--ink); font-family: "Segoe UI", sys
 .sg-top span, .sg-heading p, .sg-row p, .sg-log small { color: var(--muted); }
 .sg-brand { font-size: 1.25rem; font-weight: 800; letter-spacing: -.03em; }
 .sg-heading { padding: 1.65rem 0 1.25rem; }
+.sg-pwa { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; margin: 0 0 1rem; padding: .6rem 0; border-block: 1px solid var(--line); }
+.sg-pwa p { color: var(--muted); max-width: 65ch; }
 .sg-heading h1, .sg-shell > h1 { font-size: clamp(1.8rem, 4.5vw, 3rem); letter-spacing: -.035em; line-height: 1.1; font-weight: 750; margin-bottom: .35rem; }
 .sg-shell h2 { font-size: 1.2rem; font-weight: 720; letter-spacing: -.02em; margin-bottom: .75rem; }
 .sg-shell h3 { font-weight: 700; }

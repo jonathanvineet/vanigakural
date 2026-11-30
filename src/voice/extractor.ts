@@ -3,6 +3,7 @@ import { localExtractor, type Extractor } from "./controller";
 
 export const extractWithFallback: Extractor = async (text, state) => {
   const local = await localExtractor(text, state);
+  if (typeof navigator !== "undefined" && navigator.onLine === false) return local;
   if (state?.materials.some((material) => material.id.startsWith("mock_"))) return local;
   // Keep confirmation and the supported offline vocabulary deterministic.
   if (local.event.confidence >= 0.9 || local.event.event_type === "confirmation" ||

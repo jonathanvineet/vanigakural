@@ -1,5 +1,11 @@
 # HANDOFF
 
+## PWA (30 Nov 2026)
+
+Production builds generate the manifest icons and a versioned service worker. On the dashboard, **Available offline** means the worker controls the page. Offline mode keeps the app shell, typed updates, and local risk simulation available. ERP and speech provider requests bypass the worker cache. See [PWA.md](PWA.md) for install and deployment checks.
+
+Verified with headless Chrome on the Next.js and Docker production builds. The dashboard reopened offline, saved a confirmed rebar receipt, recalculated risk after a cement delay, and kept both changes after reload. A simulated replacement worker waited for confirmation before reload and left a draft in a second tab intact. Physical Android and iPhone home-screen installation still needs a device check.
+
 _Updated 29 Nov 2026 (code review pass). Nothing committed: Vineet commits and pushes._
 
 ## Run the key-free build

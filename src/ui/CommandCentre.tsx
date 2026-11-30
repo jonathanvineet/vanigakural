@@ -15,6 +15,8 @@ import { INPUT_LANGUAGES, REPLY_LANGUAGES, matchingVoice, type InputMode, type R
 import { detectSpeechMode, learnFrom, loadSpeakerProfiles, newSpeaker, PROFILE_STORAGE_KEY, suggestedInput, type SpeakerProfile } from "@/voice/profiles";
 import { phrase } from "@/voice/replies";
 import { speechChunks } from "@/voice/speech";
+import { useConnection } from "@/pwa/connection";
+import { PwaControls } from "@/pwa/PwaControls";
 
 const labels: Record<SttEngine, string> = {
   wispr: "Wispr Flow", browser: "Browser speech", typed: "Typed", scripted: "Demo",
@@ -23,6 +25,7 @@ const roles: Record<Role, string> = { owner: "Owner", staff: "Warehouse", produc
 const subscribe = () => () => {};
 const date = (value: string | null) => value ? shortDate(value) : "Unscheduled";
 export function CommandCentre() {
+  const online = useConnection();
   const mounted = useSyncExternalStore(subscribe, () => true, () => false);
   const [speakers, setSpeakers] = useState(() => {
     try { return loadSpeakerProfiles(window.localStorage); } catch { return loadSpeakerProfiles(); }
@@ -226,6 +229,7 @@ export function CommandCentre() {
         </button>}
         </div>
       </div>
+      <PwaControls online={online} updateLocked={speakerLocked || onboarding || Boolean(text.trim())} />
       {app.workspaces.entries.length > 1 && <label className="sg-workspace-picker">Workspace <select value={workspace.id}
         disabled={speakerLocked} onChange={(event) => switchWorkspace(event.target.value)}>
         {app.workspaces.entries.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
@@ -304,7 +308,7 @@ export function CommandCentre() {
             </div>
           </div>}
           <div className="sg-actions">
-            <button className="sg-primary" disabled={demo.running || busy} onClick={recording ? voice.stopTalking : voice.startTalking}>
+            <button className="sg-primary" disabled={demo.running || busy || (!online && !recording)} onClick={recording ? voice.stopTalking : voice.startTalking}>
               {recording ? "Stop recording" : "Record update"}
             </button>
             {(busy || recording) && voice.state !== "EXTRACTING" &&
@@ -343,7 +347,7 @@ export function CommandCentre() {
               document.getElementById("sg-update")?.focus();
             }}>Edit transcript</button>}
             {voice.error?.retryable && <button disabled={demo.running || busy || recording} onClick={voice.retry}>Retry</button>}
-            {voice.error?.code === "stt_failed" && <button disabled={demo.running || busy || recording} onClick={voice.startBrowserSpeech}>Try browser speech</button>}
+            {online && voice.error?.code === "stt_failed" && <button disabled={demo.running || busy || recording} onClick={voice.startBrowserSpeech}>Try browser speech</button>}
             {voice.reply && !voice.error && (() => {
               const parts = speechChunks(voice.reply).length;
               const next = speechPart.reply === voice.reply ? speechPart.next : 0;
