@@ -31,7 +31,14 @@ async function generateWorker() {
   if (!staticFiles.some((path) => path.endsWith(".js")) || !staticFiles.some((path) => path.endsWith(".css"))) {
     throw new Error("The production dashboard assets are missing.");
   }
-  const assets = ["/", "/manifest.webmanifest", "/favicon.ico", ...icons.map(({ path }) => "/" + path), ...staticFiles];
+  const dashboardAssets = [
+    "/dashboard-flower.webp",
+    "/production-hall.webp",
+    "/fonts/dm-serif-text-400-latin.woff2",
+    "/fonts/dm-serif-text-400-latin-ext.woff2",
+  ];
+  const assets = ["/", "/manifest.webmanifest", "/favicon.ico", ...dashboardAssets,
+    ...icons.map(({ path }) => "/" + path), ...staticFiles];
   const worker = await readFile(file("src/pwa/service-worker.js"), "utf8");
   const version = createHash("sha256").update(buildId).update(worker).digest("hex").slice(0, 20);
   await writeFile(file("public/sw.js"), `self.SUPPLYGUARD_BUILD = ${JSON.stringify({ version, assets })};\n${worker}`);

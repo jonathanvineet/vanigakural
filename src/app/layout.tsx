@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   icons: { apple: "/pwa/icon-180.png" },
   appleWebApp: { capable: true, title: "SupplyGuard" },
 };
-export const viewport: Viewport = { themeColor: "#153d38" };
+export const viewport: Viewport = { themeColor: "#080908" };
 
 export default function RootLayout({
   children,

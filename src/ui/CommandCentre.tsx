@@ -53,6 +53,15 @@ export function CommandCentre() {
   const [speechPart, setSpeechPart] = useState({ reply: "", next: 0 });
   // Warning lead captured when the demo reaches the at-risk step; shown on the final card.
   const [demoLead, setDemoLead] = useState<number | null>(null);
+  const [motionPaused, setMotionPaused] = useState(false);
+  const [pageVisible, setPageVisible] = useState(false);
+
+  useEffect(() => {
+    const updateVisibility = () => setPageVisible(!document.hidden);
+    updateVisibility();
+    document.addEventListener("visibilitychange", updateVisibility);
+    return () => document.removeEventListener("visibilitychange", updateVisibility);
+  }, []);
 
   useEffect(() => { getApp().controller.setReplyLanguage(active.reply); }, [active.reply]);
   useEffect(() => {
@@ -66,7 +75,7 @@ export function CommandCentre() {
     window.speechSynthesis?.cancel();
   }, []);
 
-  if (!mounted) return <main className="sg-shell"><h1>{PRECAST_FACTORY}</h1><p>Loading production plan…</p></main>;
+  if (!mounted) return <main className="sg-shell sg-loading"><h1>{PRECAST_FACTORY}</h1><p>Loading production plan…</p></main>;
   const risk = app.selectors.getRiskSummary();
   const materials = app.selectors.getMaterials();
   const orders = app.selectors.getOrders();
@@ -76,6 +85,8 @@ export function CommandCentre() {
   const canDemo = precast || app.suppliers.some((supplier) => supplier.id === "mock_primary_steel");
   const options = app.selectors.getRecoveryOptions();
   const events = app.selectors.getEventLog();
+  const deliveries = app.purchaseOrders.filter((po) => po.status === "open");
+  const shortfalls = risk.materials.filter((material) => material.shortfall > 0);
   const total = risk.at_risk_order_ids.length;
   const recording = voice.state === "LISTENING";
   const busy = voice.state === "TRANSCRIBING" || voice.state === "EXTRACTING";
@@ -211,10 +222,22 @@ export function CommandCentre() {
   }
 
   return (
-    <main className="sg-shell">
+    <main className="sg-shell" id="production-desk">
+      <div className="sg-page-scene" data-playing={pageVisible && !motionPaused} aria-hidden="true">
+        <div className="sg-page-flower" />
+      </div>
       <header className="sg-top">
-        <div><strong className="sg-brand">SupplyGuard</strong><span>Production desk</span></div>
-        <label>Working as <select value={voice.role} disabled={demo.running || busy || recording}
+        <a className="sg-brand" href="#production-desk">
+          <svg aria-hidden="true" viewBox="0 0 32 32" width="32" height="32">
+            <path d="M16 3 27 7.5v8.2c0 6.5-4.5 10.9-11 14.3C9.5 26.6 5 22.2 5 15.7V7.5L16 3Z" />
+            <path d="M9 16h4l2-4.5 2.5 8 2-3.5H23" />
+          </svg>
+          SupplyGuard
+        </a>
+        <nav aria-label="Production desk" className="sg-nav">
+          <a href="#entry">Log update</a><a href="#orders">Orders</a><a href="#stock">Materials</a><a href="#activity">Activity</a>
+        </nav>
+        <label className="sg-role">Working as <select value={voice.role} disabled={demo.running || busy || recording}
           onChange={(event) => voice.setRole(event.target.value as Role)}>
           {ROLES.map((role) => <option key={role} value={role}>{roles[role]}</option>)}
         </select></label>
@@ -222,11 +245,18 @@ export function CommandCentre() {
       <div className="sg-heading">
         <div><h1>{workspace.name}</h1><p>{workspace.id === "demo" ? "Fictional precast yard" : "Mock workspace"} · {date(risk.as_of)} {risk.as_of.slice(0, 4)} · IST</p></div>
         <div className="sg-actions">
-        <button ref={onboardButton} disabled={speakerLocked} aria-expanded={onboarding}
-          aria-controls={onboarding ? "sg-onboard" : undefined} onClick={() => { setWorkspaceMessage(""); setOnboarding(!onboarding); }}>Onboard</button>
-        {canDemo && <button disabled={busy || recording || onboarding || (!demo.running && Boolean(voice.pending))} onClick={demo.running ? stopDemo : () => void startDemo()}>
-          {demo.running ? "Stop demo" : "Run offline demo"}
-        </button>}
+          <button ref={onboardButton} disabled={speakerLocked} aria-expanded={onboarding}
+            aria-controls={onboarding ? "sg-onboard" : undefined} onClick={() => { setWorkspaceMessage(""); setOnboarding(!onboarding); }}>Onboard</button>
+          {canDemo && <button disabled={busy || recording || onboarding || (!demo.running && Boolean(voice.pending))} onClick={demo.running ? stopDemo : () => void startDemo()}>
+            {demo.running ? "Stop demo" : "Run offline demo"}
+          </button>}
+          <button className="sg-motion-toggle" type="button" onClick={() => setMotionPaused(!motionPaused)}
+            aria-label={motionPaused ? "Resume background motion" : "Pause background motion"}
+            title={motionPaused ? "Resume background motion" : "Pause background motion"}>
+            <svg aria-hidden="true" viewBox="0 0 20 20" width="17" height="17">
+              {motionPaused ? <path d="m7 4 9 6-9 6z" /> : <path d="M7 4v12m6-12v12" />}
+            </svg>
+          </button>
         </div>
       </div>
       <PwaControls online={online} updateLocked={speakerLocked || onboarding || Boolean(text.trim())} />
@@ -246,20 +276,26 @@ export function CommandCentre() {
         Warned {demoLead} {demoLead === 1 ? "day" : "days"} before production impact · computed by the engine · illustrative data
       </p>}
       <div className="sg-grid">
-        <section className={`sg-outlook ${total ? "sg-outlook-risk" : ""}`} aria-labelledby="outlook">
-          <h2 id="outlook">What breaks next?</h2>
-          <p className="sg-outlook-title">{total ? `${total} ${total === 1 ? "order needs" : "orders need"} attention` : "Production is on track"}</p>
-          <p>{risk.first_impact_date
-            ? `Material runs short on ${date(risk.first_impact_date)}. ${risk.warning_lead_days === 0 ? "Production impact starts today." : `${risk.warning_lead_days} days before production impact.`}`
-            : total ? "Check the projected finish dates below." : "All orders are projected to finish on time."}</p>
-          {risk.materials.filter((m) => m.shortfall > 0).map((m) => {
-            const material = materials.find(({ id }) => id === m.material_id);
-            return <p key={m.material_id} className="sg-shortfall"><strong>{m.shortfall} {material?.unit} short</strong> · {material?.name}</p>;
-          })}
+        <section className="sg-outlook" aria-labelledby="outlook">
+          <div className="sg-outlook-copy">
+            <h2 id="outlook">{total ? `${total} ${total === 1 ? "order needs" : "orders need"} attention` : "Production is on track"}</h2>
+            <p className="sg-impact">{risk.first_impact_date
+              ? `Material runs short on ${date(risk.first_impact_date)}. ${risk.warning_lead_days === 0 ? "Production impact starts today." : `${risk.warning_lead_days} ${risk.warning_lead_days === 1 ? "day" : "days"} before production impact.`}`
+              : total ? "Check the projected finish dates below." : "All orders are projected to finish on time."}</p>
+            {shortfalls.length > 0 && <ul className="sg-shortfalls">
+              {shortfalls.map((position) => {
+                const material = materials.find(({ id }) => id === position.material_id);
+                return <li key={position.material_id}>
+                  <strong>{position.shortfall.toLocaleString("en-IN")} {material?.unit} short</strong><span>{material?.name}</span>
+                </li>;
+              })}
+            </ul>}
+            {options.length > 0 && <a className="sg-text-link" href="#recovery">See recovery options</a>}
+          </div>
           <small className="sg-illustrative">Illustrative demo data</small>
         </section>
         <section className="sg-entry" aria-labelledby="entry">
-          <h2 id="entry">Log a factory update</h2>
+          <h2 id="entry" tabIndex={-1}>Log a factory update</h2>
           <div className="sg-speaker">
             <label>Speaker <select value={active.id} disabled={speakerLocked} onChange={(event) => {
               const id = event.target.value;
@@ -270,6 +306,27 @@ export function CommandCentre() {
             }}>{speakers.profiles.map((profile) => <option key={profile.id} value={profile.id}>{profile.name}</option>)}</select></label>
             <span>{active.input === "auto" ? `Auto${active.usual ? ` · Usually ${INPUT_LANGUAGES[active.usual].label}` : ""}` : INPUT_LANGUAGES[active.input].label}</span>
           </div>
+          <div className="sg-actions sg-capture">
+            <button className={`sg-primary sg-record${recording ? " sg-recording" : ""}`} disabled={demo.running || busy || (!online && !recording)} onClick={recording ? voice.stopTalking : voice.startTalking}>
+              <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true">
+                {recording ? <rect x="7" y="7" width="10" height="10" rx="1" /> :
+                  <><rect x="9" y="3" width="6" height="12" rx="3" /><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8" /></>}
+              </svg>
+              {recording ? "Stop recording" : "Record update"}
+            </button>
+            {(busy || recording) && voice.state !== "EXTRACTING" &&
+              <button onClick={voice.cancelTalking}>Cancel</button>}
+            <small className="sg-engine-note">Voice by Wispr Flow</small>
+          </div>
+          {recording && <div><label>Microphone level <meter min={0} max={1} value={Math.min(1, voice.level * 4)} /></label>
+            {voice.tooQuiet && <p role="status">Too quiet. Move closer to the microphone.</p>}</div>}
+          {busy && <p role="status">{voice.state === "EXTRACTING" ? "Checking update…" : "Transcribing…"}</p>}
+          <form className="sg-form" onSubmit={submit}>
+            <label htmlFor="sg-update">{editing ? "Edit transcript" : "Or type your update"}</label>
+            <div><input id="sg-update" value={text} maxLength={1000} onChange={(event) => setText(event.target.value)}
+              disabled={demo.running || recording || busy} placeholder={precast ? "Cement is three days late" : "40 kg steel coil received"} />
+            <button disabled={!text.trim() || demo.running || recording || busy}>{editing ? "Check edit" : "Send"}</button></div>
+          </form>
           <details className="sg-speech-settings">
             <summary>Speech settings</summary>
             <div className="sg-languages">
@@ -307,24 +364,7 @@ export function CommandCentre() {
               <button disabled={speechBusy} onClick={() => updateSpeaker((profile) => ({ ...profile, samples: [] }))}>Keep current</button>
             </div>
           </div>}
-          <div className="sg-actions">
-            <button className="sg-primary" disabled={demo.running || busy || (!online && !recording)} onClick={recording ? voice.stopTalking : voice.startTalking}>
-              {recording ? "Stop recording" : "Record update"}
-            </button>
-            {(busy || recording) && voice.state !== "EXTRACTING" &&
-              <button onClick={voice.cancelTalking}>Cancel</button>}
-            <small className="sg-engine-note">Voice by Wispr Flow</small>
-          </div>
-          {recording && <div><label>Microphone level <meter min={0} max={1} value={Math.min(1, voice.level * 4)} /></label>
-            {voice.tooQuiet && <p role="status">Too quiet. Move closer to the microphone.</p>}</div>}
-          {busy && <p role="status">{voice.state === "EXTRACTING" ? "Checking update…" : "Transcribing…"}</p>}
-          <form className="sg-form" onSubmit={submit}>
-            <label htmlFor="sg-update">{editing ? "Edit transcript" : "Or type your update"}</label>
-            <div><input id="sg-update" value={text} maxLength={1000} onChange={(event) => setText(event.target.value)}
-              disabled={demo.running || recording || busy} placeholder={precast ? "Cement is three days late" : "40 kg steel coil received"} />
-            <button disabled={!text.trim() || demo.running || recording || busy}>{editing ? "Check edit" : "Send"}</button></div>
-          </form>
-          <div className="sg-response" aria-live="polite">
+          <div className={`sg-response${voice.notice || voice.error || voice.transcript || voice.reply || speechError ? " sg-response-visible" : ""}`} aria-live="polite">
             {voice.notice && <p>{voice.notice}</p>}
             {voice.error && <p className="sg-warning">{voice.error.message}</p>}
             {voice.transcript && <p className="sg-transcript"><strong>{labels[voice.transcript.engine]}
@@ -358,6 +398,18 @@ export function CommandCentre() {
           </div>
         </section>
       </div>
+      {options.length > 0 && <section className="sg-section sg-recovery-section" aria-labelledby="recovery">
+        <h2 id="recovery">Recovery options <small className="sg-illustrative">Illustrative · engine-simulated</small></h2>
+        {options.map((option) => <article className="sg-row sg-recovery" key={option.id}>
+          <div><h3>{option.id}. {option.title}</h3>
+          <p>{option.result.orders.map((order) => `${order.order_id} · ${date(order.projected_finish)} (${order.status === "at_risk" ? "at risk" : "on time"})`).join(" | ")}</p>
+          <ul>{option.assumptions.map((assumption) => <li key={assumption}>{assumption}</li>)}</ul></div>
+          <div className="sg-actions">
+            <button className="sg-primary" disabled={voice.role !== "owner" || demo.running || busy || recording} onClick={() => app.approveOption(option.id)}>Approve {option.id}</button>
+            <button disabled={voice.role !== "owner" || demo.running || busy || recording} onClick={() => app.rejectOption(option.id)}>Reject {option.id}</button>
+          </div>
+        </article>)}
+      </section>}
       <div className="sg-ledgers">
         <section aria-labelledby="orders"><h2 id="orders">Customer orders <small className="sg-illustrative">Illustrative demo data</small></h2>
           {risk.orders.map((order) => {
@@ -366,7 +418,7 @@ export function CommandCentre() {
             <div><h3>{order.order_id} · {lot?.product}</h3>
               {lot && <p>{[`${lot.quantity} units`, lot.production_batch, lot.bay].filter(Boolean).join(" · ")}</p>}
               {lot?.project && <p>{lot.project}</p>}<p>{order.reason}</p></div>
-            <div className="sg-order-meta"><strong className={order.status === "at_risk" ? "sg-warning" : "sg-good"}>
+            <div className="sg-order-meta"><strong className={order.status === "at_risk" ? "sg-warning" : undefined}>
               {order.status === "at_risk" ? "At risk" : "On track"}</strong>
               <span>Due {date(order.due_date)}</span><span>Finish {date(order.projected_finish)}</span></div>
           </article>; })}
@@ -384,8 +436,9 @@ export function CommandCentre() {
         </section>
       </div>
       <details className="sg-section sg-activity">
-        <summary>Open supplier deliveries ({app.purchaseOrders.filter((po) => po.status === "open").length})</summary>
-        {app.purchaseOrders.filter((po) => po.status === "open").map((po) => {
+        <summary>Open supplier deliveries <span className="sg-count">{deliveries.length}</span></summary>
+        {!deliveries.length && <p className="sg-empty">No open supplier deliveries.</p>}
+        {deliveries.map((po) => {
           const material = materials.find((item) => item.id === po.material_id);
           const supplier = app.suppliers.find((entry) => entry.id === po.supplier_id)?.name;
           return <article className="sg-row" key={po.id}>
@@ -394,19 +447,8 @@ export function CommandCentre() {
           </article>;
         })}
       </details>
-      {options.length > 0 && <section className="sg-section" aria-labelledby="recovery"><h2 id="recovery">Recovery options <small className="sg-illustrative">Illustrative · engine-simulated</small></h2>
-        {options.map((option) => <article className="sg-row sg-recovery" key={option.id}>
-          <div><h3>{option.id}. {option.title}</h3>
-          <p>{option.result.orders.map((order) => `${order.order_id} · ${date(order.projected_finish)} (${order.status === "at_risk" ? "at risk" : "on time"})`).join(" | ")}</p>
-          <ul>{option.assumptions.map((assumption) => <li key={assumption}>{assumption}</li>)}</ul></div>
-          <div className="sg-actions">
-            <button className="sg-primary" disabled={voice.role !== "owner" || demo.running || busy || recording} onClick={() => app.approveOption(option.id)}>Approve {option.id}</button>
-            <button disabled={voice.role !== "owner" || demo.running || busy || recording} onClick={() => app.rejectOption(option.id)}>Reject {option.id}</button>
-          </div>
-        </article>)}
-      </section>}
-      <details className="sg-section sg-activity">
-        <summary>Activity ({events.length + app.decisions.length})</summary>
+      <details className="sg-section sg-activity" id="activity">
+        <summary>Activity <span className="sg-count">{events.length + app.decisions.length}</span></summary>
         <div className="sg-actions">
           <button onClick={exportLog}>Export demo data</button>
           <button disabled={demo.running || recording} onClick={() => {
@@ -418,6 +460,7 @@ export function CommandCentre() {
             }
           }}>Reset demo data</button>
         </div>
+        {!events.length && !app.decisions.length && <p className="sg-empty">No updates or decisions recorded yet.</p>}
         {app.decisions.slice().reverse().map((decision) => <p className="sg-log" key={decision.id}>{decision.note}</p>)}
         {events.slice().reverse().map((event) => <article className="sg-log" key={event.id}>
           <p>{event.raw_transcript}</p>
@@ -425,7 +468,10 @@ export function CommandCentre() {
           <small>{labels[event.stt_engine]} · {event.extractor} · {event.confirmation_outcome.replaceAll("_", " ")}</small>
         </article>)}
       </details>
-      <footer className="sg-footer">All figures are illustrative demo data for a fictional factory. Nothing is sent to suppliers.</footer>
+      <footer className="sg-footer">
+        <p>All figures are illustrative demo data for a fictional factory. Nothing is sent to suppliers.</p>
+        <a href="#production-desk">Back to top</a>
+      </footer>
     </main>
   );
 }
