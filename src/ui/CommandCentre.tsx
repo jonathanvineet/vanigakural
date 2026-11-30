@@ -18,7 +18,7 @@ import { phrase } from "@/voice/replies";
 import { speechChunks } from "@/voice/speech";
 import { useConnection } from "@/pwa/connection";
 import { PwaControls } from "@/pwa/PwaControls";
-import { DotField } from "@/ui/DotField";
+import { PlanBoard } from "@/ui/PlanBoard";
 
 const labels: Record<SttEngine, string> = {
   wispr: "Wispr Flow", browser: "Browser speech", typed: "Typed", scripted: "Demo",
@@ -55,16 +55,6 @@ export function CommandCentre() {
   const [speechPart, setSpeechPart] = useState({ reply: "", next: 0 });
   // Warning lead captured when the demo reaches the at-risk step; shown on the final card.
   const [demoLead, setDemoLead] = useState<number | null>(null);
-  const [motionPaused, setMotionPaused] = useState(false);
-  const [pageVisible, setPageVisible] = useState(false);
-
-  useEffect(() => {
-    const updateVisibility = () => setPageVisible(!document.hidden);
-    updateVisibility();
-    document.addEventListener("visibilitychange", updateVisibility);
-    return () => document.removeEventListener("visibilitychange", updateVisibility);
-  }, []);
-
   useEffect(() => { getApp().controller.setReplyLanguage(active.reply); }, [active.reply]);
   useEffect(() => {
     try { window.localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(speakers)); } catch { /* Use the in-memory profiles. */ }
@@ -225,7 +215,6 @@ export function CommandCentre() {
 
   return (
     <main className="sg-shell" id="production-desk">
-      <DotField paused={!pageVisible || motionPaused} />
       <header className="sg-top">
         <a className="sg-brand" href="#production-desk">
           <svg aria-hidden="true" viewBox="0 0 32 32" width="32" height="32">
@@ -251,13 +240,6 @@ export function CommandCentre() {
           {canDemo && <button disabled={busy || recording || onboarding || (!demo.running && Boolean(voice.pending))} onClick={demo.running ? stopDemo : () => void startDemo()}>
             {demo.running ? "Stop demo" : "Run offline demo"}
           </button>}
-          <button className="sg-motion-toggle" type="button" onClick={() => setMotionPaused(!motionPaused)}
-            aria-label={motionPaused ? "Resume background motion" : "Pause background motion"}
-            title={motionPaused ? "Resume background motion" : "Pause background motion"}>
-            <svg aria-hidden="true" viewBox="0 0 20 20" width="17" height="17">
-              {motionPaused ? <path d="m7 4 9 6-9 6z" /> : <path d="M7 4v12m6-12v12" />}
-            </svg>
-          </button>
         </div>
       </div>
       <PwaControls online={online} updateLocked={speakerLocked || onboarding || Boolean(text.trim())} />
@@ -293,7 +275,7 @@ export function CommandCentre() {
             </ul>}
             {options.length > 0 && <a className="sg-text-link" href="#recovery">See recovery options</a>}
           </div>
-          <small className="sg-illustrative">Illustrative demo data</small>
+          <PlanBoard risk={risk} orders={orders} deliveries={deliveries} materials={materials} suppliers={app.suppliers} />
         </section>
         <section className="sg-entry" aria-labelledby="entry">
           <h2 id="entry" tabIndex={-1}>Log a factory update</h2>

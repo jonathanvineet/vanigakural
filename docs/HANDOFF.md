@@ -8,7 +8,7 @@
 - Copy in English, Tamil and Hindi (`?lang=ta|hi` or the switch). Read-aloud uses the device's voices, ≤35 words per part.
 - Every example phrase and every quoted app reply is checked against the real controller in `src/ui/landing/copy.test.ts`.
 - Checked by driving Chrome over CDP at 1440×900 (assembly, rest, cursor interaction), 1024×768 and 390×844: no horizontal overflow, canvas sized correctly at each width. Not checked: real speech output, and a native read of the Tamil/Hindi copy.
-- App pages (`/desk`, `/controller`, `/field`) use an interactive dot-grid background (`src/ui/DotField.tsx`) instead of the flower photo; still on phones and touch screens.
+- App pages (`/desk`, `/controller`, `/field`) were redesigned to the same light system as the landing page. No decorative background: the desk leads with a plan board (`src/ui/PlanBoard.tsx`) that draws the schedule, deliveries and the stall day from engine output. Every panel and control was kept; only the motion pause button went, as nothing on the page moves any more.
 - **If `localhost:3000` still shows the old dashboard at `/`:** an offline service worker from an earlier production run is serving its cached copy. Press the update button in the dashboard's banner, or DevTools → Application → Service workers → Unregister, then reload.
 
 ## PWA (30 Nov 2026)

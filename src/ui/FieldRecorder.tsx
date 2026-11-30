@@ -16,7 +16,6 @@ import type { TranscriptMeta } from "@/voice/controller";
 import { INPUT_LANGUAGES, matchingVoice, REPLY_LANGUAGES, type InputMode, type ReplyLanguage } from "@/voice/languages";
 import { detectSpeechMode, learnFrom, loadSpeakerProfiles, newSpeaker, PROFILE_STORAGE_KEY, suggestedInput } from "@/voice/profiles";
 import { localizedReadback, phrase } from "@/voice/replies";
-import { DotField } from "@/ui/DotField";
 
 const seed = createPrecastSeed();
 const actorKey = "sg.field.actor";
@@ -222,7 +221,6 @@ export function FieldRecorder() {
   const suggestion = suggestedInput(profile);
 
   return <main className="sg-shell sg-field">
-    <DotField />
     <header className="sg-field-header"><strong>SupplyGuard Field</strong><span>{online ? "Online" : "Offline"}</span></header>
     <h1>{actor ? "Log an update" : "Join your factory"}</h1>
     {error && <p className="sg-warning" role="alert">{error}</p>}
