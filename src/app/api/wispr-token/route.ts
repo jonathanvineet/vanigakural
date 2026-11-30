@@ -15,7 +15,7 @@ export async function POST(req: Request) {
   if (!key) return NextResponse.json({ error: "wispr_not_configured" }, { status: 503 });
 
   const body = (await req.json().catch(() => null)) as { client_id?: unknown } | null;
-  const client_id = typeof body?.client_id === "string" ? body.client_id.slice(0, 64) : "supplyguard-demo";
+  const client_id = typeof body?.client_id === "string" ? body.client_id.slice(0, 64) : "vanigakural-demo";
 
   try {
     const r = await fetch(TOKEN_URL, {

@@ -20,7 +20,7 @@ export default function DevPage() {
 
   return (
     <main className="mx-auto flex max-w-[430px] flex-col gap-3 p-4 text-sm">
-      <h1 className="text-lg font-bold">SUPPLYGUARD · dev harness (M1)</h1>
+      <h1 className="text-lg font-bold">Vanigakural · dev harness (M1)</h1>
 
       <div className="flex gap-2">
         {ROLES.map((r) => (

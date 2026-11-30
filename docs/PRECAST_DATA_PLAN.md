@@ -1,6 +1,6 @@
 # Precast mock data plan
 
-SUPPLYGUARD uses a fictional precast yard with linked operational records based on the supplied schema. The app loads the fixture directly. This workflow is independent of company onboarding.
+Vanigakural uses a fictional precast yard with linked operational records based on the supplied schema. The app loads the fixture directly. This workflow is independent of company onboarding.
 
 | Schema area | App use |
 |---|---|

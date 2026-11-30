@@ -21,7 +21,7 @@ const valuesType = (values) => {
   return "VARCHAR(255)";
 };
 
-process.stdout.write("-- Fictional SUPPLYGUARD data. Run in a new empty MySQL database.\n");
+process.stdout.write("-- Fictional Vanigakural data. Run in a new empty MySQL database.\n");
 for (const [table, records] of Object.entries(rows)) {
   const columns = Object.keys(records[0]);
   const definition = columns.map((column) => {

@@ -3,10 +3,10 @@ import "./globals.css";
 import { THEME_BOOT_SCRIPT } from "@/ui/theme";
 
 export const metadata: Metadata = {
-  title: "SUPPLYGUARD",
+  title: "Vanigakural",
   description: "Voice-first supplier delay warnings for small manufacturers (prototype)",
   icons: { apple: "/pwa/icon-180.png" },
-  appleWebApp: { capable: true, title: "SupplyGuard" },
+  appleWebApp: { capable: true, title: "Vanigakural" },
 };
 export const viewport: Viewport = {
   themeColor: [

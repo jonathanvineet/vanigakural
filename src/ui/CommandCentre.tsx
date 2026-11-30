@@ -209,7 +209,7 @@ export function CommandCentre() {
     const url = URL.createObjectURL(new Blob([app.exportJson()], { type: "application/json" }));
     const link = document.createElement("a");
     link.href = url;
-    link.download = "supplyguard-demo.json";
+    link.download = "vanigakural-demo.json";
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
@@ -222,7 +222,7 @@ export function CommandCentre() {
             <path d="M16 3 27 7.5v8.2c0 6.5-4.5 10.9-11 14.3C9.5 26.6 5 22.2 5 15.7V7.5L16 3Z" />
             <path d="M9 16h4l2-4.5 2.5 8 2-3.5H23" />
           </svg>
-          SupplyGuard
+          Vanigakural
         </a>
         <nav aria-label="Production desk" className="sg-nav">
           <a href="#entry">Log update</a><a href="#orders">Orders</a><a href="#stock">Materials</a><a href="#activity">Activity</a>

@@ -43,7 +43,7 @@ export async function transcribeWispr(audio: string, signal: AbortSignal, langua
     headers: { Authorization: `Bearer ${await token(signal)}`, "Content-Type": "application/json" },
     body: JSON.stringify({
       audio, language: mode.hints,
-      context: { app: { name: "SUPPLYGUARD", type: "ai" }, dictionary_context: dictionary },
+      context: { app: { name: "Vanigakural", type: "ai" }, dictionary_context: dictionary },
     }),
   });
   let response = await send();

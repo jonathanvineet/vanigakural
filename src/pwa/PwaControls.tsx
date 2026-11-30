@@ -125,7 +125,7 @@ export function PwaControls({ online, updateLocked }: { online: boolean; updateL
       </div>
       <div className="sg-actions">
         {showInstall && <button type="button" onClick={() => void install()}
-          aria-expanded={!prompt && ios ? showHelp : undefined}>Install SUPPLYGUARD</button>}
+          aria-expanded={!prompt && ios ? showHelp : undefined}>Install Vanigakural</button>}
         {pendingUpdate && <button type="button" disabled={updateLocked || applying} onClick={applyUpdate}>
           {applying ? "Updating…" : "Update and reload"}
         </button>}

@@ -60,7 +60,7 @@ async function appResponse(request, pathname) {
   try { return await fetch(request); }
   catch (error) {
     if (!shells.includes(pathname)) throw error;
-    return new Response("Open SUPPLYGUARD online once to prepare offline access.", {
+    return new Response("Open Vanigakural online once to prepare offline access.", {
       status: 503, headers: { "Content-Type": "text/plain; charset=utf-8" },
     });
   }

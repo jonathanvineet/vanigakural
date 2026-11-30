@@ -1,4 +1,4 @@
-# Install and use SUPPLYGUARD offline
+# Install and use Vanigakural offline
 
 ## Install on a phone
 
@@ -12,13 +12,13 @@ tailscale serve --bg http://127.0.0.1:3000
 
 If Tailscale prompts you to enable Serve, follow its approval link. Open the HTTPS URL printed by the command on your phone while Tailscale is connected. Use the same URL for future updates. Keep the PC and Docker app running for the first install and for online features.
 
-- **Android:** Open the URL in Chrome. Tap **Install SUPPLYGUARD** if shown, or use **⋮ → Install and create shortcut → Install**.
+- **Android:** Open the URL in Chrome. Tap **Install Vanigakural** if shown, or use **⋮ → Install and create shortcut → Install**.
 - **iPhone or iPad:** Open the URL in Safari. Tap **Share → Add to Home Screen**, turn on **Open as Web App** if shown, then tap **Add**.
-- Launch **SUPPLYGUARD** from the home screen while you are still online. Wait for **Available offline** before testing a disconnected launch.
+- Launch **Vanigakural** from the home screen while you are still online. Wait for **Available offline** before testing a disconnected launch.
 
 ## Install the field recorder
 
-For the shared pilot, open `/controller` on a desktop and sign in with the configured controller key. In **Enroll and manage field phones**, create a Warehouse or Production invitation. Open `/field` on the phone over the same HTTPS origin and install **SupplyGuard Field** using the browser’s home-screen option. Open the installed app, then paste the 48-character code from the end of the controller's link into **Enrollment code**. Installing first keeps enrollment in the installed app’s storage, including on phones that isolate home-screen app data.
+For the shared pilot, open `/controller` on a desktop and sign in with the configured controller key. In **Enroll and manage field phones**, create a Warehouse or Production invitation. Open `/field` on the phone over the same HTTPS origin and install **Vanigakural Field** using the browser’s home-screen option. Open the installed app, then paste the 48-character code from the end of the controller's link into **Enrollment code**. Installing first keeps enrollment in the installed app’s storage, including on phones that isolate home-screen app data.
 
 The field app queues confirmed typed updates on the phone when the network is unavailable. They appear as **Waiting to sync** until the server acknowledges them. Keep the app open when reconnecting, or reopen it to retry. Recording and transcription require a connection in the shared pilot.
 

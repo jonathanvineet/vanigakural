@@ -69,7 +69,7 @@ export function SharedController() {
     if (!view) return;
     const url = URL.createObjectURL(new Blob([JSON.stringify({ entries: view.entries, decisions: view.decisions }, null, 2)],
       { type: "application/json" }));
-    const a = document.createElement("a"); a.href = url; a.download = "supplyguard-workspace-activity.json"; a.click();
+    const a = document.createElement("a"); a.href = url; a.download = "vanigakural-workspace-activity.json"; a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
@@ -83,7 +83,7 @@ export function SharedController() {
       .some((value) => value?.toLowerCase().includes(filters.query.toLowerCase())))).reverse() ?? [];
 
   return <main className="sg-shell sg-controller">
-    <header className="sg-top"><strong className="sg-brand">SupplyGuard Controller</strong>
+    <header className="sg-top"><strong className="sg-brand">Vanigakural Controller</strong>
       <nav className="sg-nav" aria-label="Workspace navigation"><Link href="/desk">Local demo</Link><Link href="/field">Field recorder</Link>
         {view && <><a href="#review">Review</a><a href="#shared-activity">Activity</a></>}
       </nav>

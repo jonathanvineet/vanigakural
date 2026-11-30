@@ -54,7 +54,7 @@ export function Landing() {
       <p className="lp-banner">{c.banner}</p>
 
       <header className="lp-nav lp-wrap">
-        <Link href="/" className="lp-brand">SupplyGuard</Link>
+        <Link href="/" className="lp-brand">Vanigakural</Link>
         <nav aria-label="Sections" className="lp-links">
           <a href="#how">{c.nav.how}</a><a href="#languages">{c.nav.langs}</a><a href="#why">{c.nav.why}</a>
         </nav>

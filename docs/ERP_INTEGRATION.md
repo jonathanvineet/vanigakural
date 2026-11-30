@@ -10,7 +10,7 @@ Use `.env.local` for local development or pass the variables at deployment. Use 
 
 | Setting | Purpose |
 |---|---|
-| `ERP_READ_TOKEN` | A strong token for callers of SUPPLYGUARD's endpoint |
+| `ERP_READ_TOKEN` | A strong token for callers of Vanigakural's endpoint |
 | `ERP_ORDERS_ADAPTER` | Defaults to `rest`. A vendor adapter can implement the same interface later. |
 | `ERP_ORDERS_URL` | Exact trusted HTTPS collection URL, including any fixed tenant or company query parameters |
 | `ERP_ORDERS_AUTH_HEADER` | Upstream credential header. Defaults to `Authorization`. |

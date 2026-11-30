@@ -1,4 +1,4 @@
-# PLAN: SUPPLYGUARD (Round 2 build)
+# PLAN: Vanigakural (Round 2 build)
 
 ## Round 2 startup requirements
 

@@ -1,4 +1,4 @@
-# SUPPLYGUARD
+# Vanigakural
 
 A voice-first, mobile-first prototype that warns small Indian component manufacturers about supplier delays before production stops. Staff record or type short updates, confirm inventory changes, and see which orders are at risk and how recovery options affect them.
 
@@ -12,7 +12,7 @@ Built for "India Runs on Voice" (Scaler × Wispr Flow), Track 04: Livelihoods an
 docker compose up --build
 ```
 
-Open http://localhost:3000 for the landing page (what SupplyGuard is, why it uses Wispr Flow, example phrases in English, Tamil, Hindi, Tanglish and Hinglish, and a read-aloud button). The production dashboard is at http://localhost:3000/desk. Add `?lang=ta` or `?lang=hi` to the landing URL for Tamil or Hindi. Compose starts without an environment file. The dashboard, typed updates, and offline scripted demo work without keys. The microphone offers browser speech if the Wispr key is missing and the browser supports speech recognition.
+Open http://localhost:3000 for the landing page (what Vanigakural is, why it uses Wispr Flow, example phrases in English, Tamil, Hindi, Tanglish and Hinglish, and a read-aloud button). The production dashboard is at http://localhost:3000/desk. Add `?lang=ta` or `?lang=hi` to the landing URL for Tamil or Hindi. Compose starts without an environment file. The dashboard, typed updates, and offline scripted demo work without keys. The microphone offers browser speech if the Wispr key is missing and the browser supports speech recognition.
 
 ## Local development
 ```bash

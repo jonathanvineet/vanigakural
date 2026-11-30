@@ -1,6 +1,6 @@
 # Controller dashboard and field phone plan
 
-SUPPLYGUARD should give controllers one place to oversee the production plan and give people on site one place to report what happened. Both interfaces should use the same workspace and activity history. The proposal assumes the controller is the factory owner or designated planner, and the first pilot uses one factory.
+Vanigakural should give controllers one place to oversee the production plan and give people on site one place to report what happened. Both interfaces should use the same workspace and activity history. The proposal assumes the controller is the factory owner or designated planner, and the first pilot uses one factory.
 
 ## Responsibilities
 

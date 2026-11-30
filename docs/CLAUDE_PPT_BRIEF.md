@@ -1,4 +1,4 @@
-# SUPPLYGUARD hackathon presentation brief
+# Vanigakural hackathon presentation brief
 
 Paste this entire file into Claude. If you can, attach three real product screenshots showing the dashboard before the delay, the at-risk state with recovery options, and Activity after approval. A phone screenshot from the installed app can replace the first screenshot.
 
@@ -8,7 +8,7 @@ Create an editable 16:9 PowerPoint deck for a 4–5 minute hackathon pitch. The 
 
 ### Product and audience
 
-**SUPPLYGUARD** is a voice-first, mobile-first prototype for small Indian manufacturers. It helps owners and production teams see which customer orders a supplier delay could put at risk, how much material will be missing, and what each recovery option would do to the plan.
+**Vanigakural** is a voice-first, mobile-first prototype for small Indian manufacturers. It helps owners and production teams see which customer orders a supplier delay could put at risk, how much material will be missing, and what each recovery option would do to the plan.
 
 Built for **India Runs on Voice**, Scaler × Wispr Flow, Track 04: Livelihoods and small business. The demo takes place at **Harbour Precast Works**, a fictional precast yard. The factory, orders, suppliers, prices, and outcomes are illustrative demo data.
 
@@ -16,7 +16,7 @@ Built for **India Runs on Voice**, Scaler × Wispr Flow, Track 04: Livelihoods a
 
 | Slide | Message and content | Visual |
 | --- | --- | --- |
-| 1. A three-day delay can put two orders at risk | Introduce SUPPLYGUARD and its promise: give a factory owner time to act on a supplier slip. | Real dashboard or installed PWA screenshot with one short headline. |
+| 1. A three-day delay can put two orders at risk | Introduce Vanigakural and its promise: give a factory owner time to act on a supplier slip. | Real dashboard or installed PWA screenshot with one short headline. |
 | 2. The floor knows before the schedule does | A supplier calls, a warehouse worker gets a partial delivery, or material usage changes. The update has to reach the people planning the line. Present this as a problem hypothesis for a pilot. | A simple flow from supplier call to warehouse to production plan. |
 | 3. From one sentence to a decision | Speak or type → parse a structured update → confirm inventory changes when required → simulate the schedule → show a warning and recovery choices → log the owner’s decision. | One left-to-right sequence. Call out where Wispr Flow and the scheduling engine each act. |
 | 4. What happens when cement arrives late | As Owner, enter “Bay Cement Supply cement will arrive three days late.” The demo flags **5,040 kg of OPC cement short**, **ORD-241 and ORD-242 at risk**, and **four days until projected production impact**. The four days come from the seeded simulation. | Capture the real at-risk view. Add an unobtrusive “Illustrative demo data” label. |

@@ -3,8 +3,8 @@ import type { MetadataRoute } from "next";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
-    name: "SUPPLYGUARD",
-    short_name: "SupplyGuard",
+    name: "Vanigakural",
+    short_name: "Vanigakural",
     description: "Log factory updates and see which orders are at risk.",
     lang: "en-IN",
     start_url: "/desk",

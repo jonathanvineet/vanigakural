@@ -222,7 +222,7 @@ export function FieldRecorder() {
   const suggestion = suggestedInput(profile);
 
   return <main className="sg-shell sg-field">
-    <header className="sg-field-header"><strong>SupplyGuard Field</strong><div className="sg-top-end"><ThemeSwitch /><span>{online ? "Online" : "Offline"}</span></div></header>
+    <header className="sg-field-header"><strong>Vanigakural Field</strong><div className="sg-top-end"><ThemeSwitch /><span>{online ? "Online" : "Offline"}</span></div></header>
     <h1>{actor ? "Log an update" : "Join your factory"}</h1>
     {error && <p className="sg-warning" role="alert">{error}</p>}
     {!ready && !actor ? <p role="status">Checking your session…</p> : !actor || invite ? <form className="sg-form" onSubmit={enroll}>

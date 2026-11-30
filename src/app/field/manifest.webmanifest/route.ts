@@ -6,8 +6,8 @@ export function GET() {
   return Response.json({
     ...manifest(),
     id: "/field",
-    name: "SupplyGuard Field",
-    short_name: "SG Field",
+    name: "Vanigakural Field",
+    short_name: "VK Field",
     start_url: "/field",
     scope: "/field",
     description: "Speak or type an update from the factory floor.",
