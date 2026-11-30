@@ -41,20 +41,7 @@ body { background: #f4f7f5; color: #183037; font-family: "Segoe UI", system-ui, 
   overflow-wrap: anywhere;
 }
 body:has(.sg-shell) { background: #080908; }
-.sg-page-scene {
-  position: fixed; inset: 0; z-index: -1; overflow: hidden;
-  perspective: 1200px; pointer-events: none;
-}
-.sg-page-flower {
-  position: absolute; inset: -5%;
-  background: url("/dashboard-flower.webp") right center / cover no-repeat;
-  transform-origin: 77% 50%;
-}
-.sg-page-scene::after {
-  content: ""; position: absolute; inset: 0;
-  background: linear-gradient(90deg, #080908f2, #080908c9 43%, #08090834),
-    linear-gradient(0deg, #080908a8, transparent 58%);
-}
+.sg-dots { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
 .sg-shell ::selection { background: var(--sg-accent); color: #080908; }
 .sg-shell :focus-visible { outline: 2px solid var(--sg-accent); outline-offset: 4px; }
 .sg-shell [id] { scroll-margin-top: 1rem; }
@@ -248,25 +235,12 @@ body:has(.sg-shell) { background: #080908; }
 
 @media (prefers-reduced-motion: no-preference) {
   .sg-shell .sg-motion-toggle { display: grid; }
-  .sg-page-flower {
-    animation: sg-flower-drift 15s ease-in-out infinite alternate paused;
-  }
-  .sg-page-scene[data-playing="true"] .sg-page-flower { animation-play-state: running; }
-  @keyframes sg-flower-drift {
-    from { transform: translate3d(1%, 0, 0) rotateY(0deg) scale(1); }
-    to { transform: translate3d(-5%, -2%, 30px) rotateY(-8deg) scale(1.12); }
-  }
 }
 @media (max-width: 800px) {
   .sg-top { flex-wrap: wrap; gap: .35rem 1rem; }
   .sg-nav { order: 1; flex-basis: 100%; gap: .5rem 1.25rem; flex-wrap: wrap; }
   .sg-grid, .sg-ledgers { grid-template-columns: minmax(0, 1fr); }
   .sg-outlook { min-height: 17rem; }
-  .sg-page-flower { background-position: 72% center; }
-  .sg-page-scene::after {
-    background: linear-gradient(90deg, #080908e0, #08090888 70%, #08090865),
-      linear-gradient(0deg, #080908b8, transparent 75%);
-  }
   .sg-recovery { flex-direction: column; }
   .sg-recovery .sg-actions { justify-content: start; }
 }

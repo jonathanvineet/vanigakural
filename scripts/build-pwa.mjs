@@ -32,7 +32,6 @@ async function generateWorker() {
     throw new Error("The production dashboard assets are missing.");
   }
   const dashboardAssets = [
-    "/dashboard-flower.webp",
     "/production-hall.webp",
     "/landing/desk-at-risk.webp",
     "/fonts/dm-serif-text-400-latin.woff2",

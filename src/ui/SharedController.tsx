@@ -6,6 +6,7 @@ import { PRECAST_FACTORY } from "@/data/precast/seed";
 import { shortDate } from "@/engine";
 import { workspaceRequest, WorkspaceError } from "@/shared/client";
 import { fieldRole, type Actor, type ControllerView, type Entry } from "@/shared/contracts";
+import { DotField } from "@/ui/DotField";
 
 const date = (value: string | null) => value ? shortDate(value) : "Unscheduled";
 const stamp = (value: string) => new Date(value).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" });
@@ -82,6 +83,7 @@ export function SharedController() {
       .some((value) => value?.toLowerCase().includes(filters.query.toLowerCase())))).reverse() ?? [];
 
   return <main className="sg-shell sg-controller">
+    <DotField />
     <header className="sg-top"><strong className="sg-brand">SupplyGuard Controller</strong>
       <nav className="sg-nav" aria-label="Workspace navigation"><Link href="/desk">Local demo</Link><Link href="/field">Field recorder</Link>
         {view && <><a href="#review">Review</a><a href="#shared-activity">Activity</a></>}

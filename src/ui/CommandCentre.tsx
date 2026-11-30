@@ -18,6 +18,7 @@ import { phrase } from "@/voice/replies";
 import { speechChunks } from "@/voice/speech";
 import { useConnection } from "@/pwa/connection";
 import { PwaControls } from "@/pwa/PwaControls";
+import { DotField } from "@/ui/DotField";
 
 const labels: Record<SttEngine, string> = {
   wispr: "Wispr Flow", browser: "Browser speech", typed: "Typed", scripted: "Demo",
@@ -224,9 +225,7 @@ export function CommandCentre() {
 
   return (
     <main className="sg-shell" id="production-desk">
-      <div className="sg-page-scene" data-playing={pageVisible && !motionPaused} aria-hidden="true">
-        <div className="sg-page-flower" />
-      </div>
+      <DotField paused={!pageVisible || motionPaused} />
       <header className="sg-top">
         <a className="sg-brand" href="#production-desk">
           <svg aria-hidden="true" viewBox="0 0 32 32" width="32" height="32">
