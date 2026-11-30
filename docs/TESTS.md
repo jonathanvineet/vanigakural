@@ -1,6 +1,6 @@
 # TESTS: manual voice test matrix
 
-Run on a real phone (Chrome Android, ~390px) through Wispr Flow. Record **actual** results, including misses. No result is filled in until it has been run. The phrases below are legacy extraction fixtures. For the live precast dashboard use the receipt and delay in `DEMO_SCRIPT.md` and the Tamil and Hindi examples in `README.md`.
+Run on a real phone (Chrome Android, ~390px) through Wispr Flow. Record **actual** results, including misses. No result is filled in until it has been run. The phrases below are legacy extraction fixtures. For the live precast dashboard use the receipt and delay in `DEMO_SCRIPT.md` and the Tamil and Hindi examples in `../README.md`.
 
 The automated suite covers the key-free demo, local extraction, WAV encoding, edited transcript provenance, missing credentials, mocked Wispr token refresh and invalid provider output. Real-device results are recorded separately below.
 

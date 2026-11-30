@@ -37,23 +37,23 @@ npm run typecheck && npm test && npm run lint && npm run build
 
 Select **Run offline demo** on the home screen. The demo confirms a partial rebar delivery, reports a three-day cement delay, shows the 5,040 kg shortfall affecting both casting lots, and approves the illustrative recovery purchase. Try “Bay Cement Supply cement will arrive three days late” as Owner to see the warning manually. Open **Open supplier deliveries** to compare promised dates with current ETAs. Use **Activity** to review, export, or reset the demo.
 
-The [precast data plan](PRECAST_DATA_PLAN.md) explains the schema mapping, assumptions, and how to export the same mock rows to SQL.
+The [precast data plan](docs/PRECAST_DATA_PLAN.md) explains the schema mapping, assumptions, and how to export the same mock rows to SQL.
 
 ## Onboard a mock workspace
 
-Select **Onboard** and choose a SQL schema export or JSON schema manifest. Review the matched tables, name the workspace, and create it. Use **Try sample schema** to preview an example without a file. Onboarding stays in the browser and uses fictional orders and inventory. The default demo remains available in the **Workspace** selector. See the [onboarding plan](ONBOARDING_PLAN.md) for formats and supported mappings.
+Select **Onboard** and choose a SQL schema export or JSON schema manifest. Review the matched tables, name the workspace, and create it. Use **Try sample schema** to preview an example without a file. Onboarding stays in the browser and uses fictional orders and inventory. The default demo remains available in the **Workspace** selector. See the [onboarding plan](docs/ONBOARDING_PLAN.md) for formats and supported mappings.
 
 ## Live ERP orders
 
-The optional `GET /api/erp/orders` endpoint supports a server-configured read-only ERP adapter. See [ERP integration](ERP_INTEGRATION.md) for configuration, response mapping, and vendor-specific adapter requirements.
+The optional `GET /api/erp/orders` endpoint supports a server-configured read-only ERP adapter. See [ERP integration](docs/ERP_INTEGRATION.md) for configuration, response mapping, and vendor-specific adapter requirements.
 
 ## Install and work offline
 
-The production build can be installed as a PWA. After the first successful online load, wait for **Available offline**. Typed updates, the mock workspace, and the risk engine are available when disconnected. See the [PWA guide](PWA.md) for Android and iOS installation, offline checks, and updates.
+The production build can be installed as a PWA. After the first successful online load, wait for **Available offline**. Typed updates, the mock workspace, and the risk engine are available when disconnected. See the [PWA guide](docs/PWA.md) for Android and iOS installation, offline checks, and updates.
 
 ## Shared controller and field phone
 
-Set a private `FIELD_CONTROLLER_KEY` of at least 16 characters in `.env` for Compose, or `.env.local` for a local Next.js server. Start the app, sign in at `/controller`, and create a one-time field enrollment in **Enroll and manage field phones**. Open `/field` on the phone using the same HTTPS origin. See the [field install steps](PWA.md#install-the-field-recorder).
+Set a private `FIELD_CONTROLLER_KEY` of at least 16 characters in `.env` for Compose, or `.env.local` for a local Next.js server. Start the app, sign in at `/controller`, and create a one-time field enrollment in **Enroll and manage field phones**. Open `/field` on the phone using the same HTTPS origin. See the [field install steps](docs/PWA.md#install-the-field-recorder).
 
 The shared pilot uses one seeded factory and a single application instance. Compose stores its state on the `workspace-data` volume. The key-free demo and local schema onboarding remain available at `/`, with separate browser-local data.
 
@@ -69,4 +69,4 @@ To try Tamil without credentials, select Tamil replies, type `௫௦ கில�
 
 ## Known limits
 - One seeded factory with local browser storage. Approvals simulate a plan change and log the decision.
-- The local extractor supports English numbers and selected Tamil and Hindi phrases. Live provider and phone tests require credentials and are tracked in `TESTS.md`.
+- The local extractor supports English numbers and selected Tamil and Hindi phrases. Live provider and phone tests require credentials and are tracked in `docs/TESTS.md`.

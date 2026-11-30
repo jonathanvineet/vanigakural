@@ -20,7 +20,7 @@ SUPPLYGUARD uses a fictional precast yard with linked operational records based 
 
 ## Use the mock tables
 
-The source of truth is [rows.json](src/data/precast/rows.json). Export it with:
+The source of truth is [rows.json](../src/data/precast/rows.json). Export it with:
 
 ```powershell
 node scripts/print-precast-sql.mjs > precast-mock.sql

@@ -33,7 +33,7 @@ export function resolveDate(text: string, today: IsoDate = todayIso()): IsoDate 
   const days = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
   const wd = t.match(/\b(next\s+)?(sunday|monday|tuesday|wednesday|thursday|friday|saturday)\b/);
   if (wd) {
-    // "Friday" / "next Monday" = the coming occurrence (Indian usage). See DECISIONS.md.
+    // "Friday" / "next Monday" = the coming occurrence (Indian usage). See docs/DECISIONS.md.
     let delta = (days.indexOf(wd[2]) - weekday(today) + 7) % 7;
     if (delta === 0) delta = 7;
     return addDays(today, delta);

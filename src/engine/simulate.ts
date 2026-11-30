@@ -1,6 +1,6 @@
 // Deterministic production simulation. Pure: (state, asOf) → RiskResult. No LLM input.
 //
-// Model (tuned so the section 8 demo targets hold; see DECISIONS.md):
+// Model (tuned so the section 8 demo targets hold; see docs/DECISIONS.md):
 // - One line, capacity 1 production-day per working day (Mon–Fri).
 // - Orders run earliest-due-date first (deferred orders go last); preemptive per day.
 // - Material is reserved per order when it arrives (pro_rata by remaining need, or priority in line order).

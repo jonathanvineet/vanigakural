@@ -1,4 +1,4 @@
-// Illustrative demo data only. Engine parameters are provisional until M1 tunes them (see DECISIONS.md).
+// Illustrative demo data only. Engine parameters are provisional until M1 tunes them (see docs/DECISIONS.md).
 import type { FactoryState } from "@/contracts";
 
 export const FACTORY_NAME = "Ambattur Components";
@@ -58,7 +58,7 @@ export function createSeed(): FactoryState {
         id: "PO-311",
         supplier_id: "kumar_traders",
         material_id: "aluminium_sheet",
-        quantity: 200, // provisional, see DECISIONS.md
+        quantity: 200, // provisional, see docs/DECISIONS.md
         due_date: "2026-11-30",
         expected_date: "2026-11-30",
         status: "open",

@@ -1,4 +1,4 @@
-// FROZEN after M0. Changing this file needs both people + a line in DECISIONS.md.
+// FROZEN after M0. Changing this file needs both people + a line in docs/DECISIONS.md.
 import { z } from "zod";
 
 export const EVENT_TYPES = [

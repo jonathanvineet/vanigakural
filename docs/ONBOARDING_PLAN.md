@@ -11,7 +11,7 @@ The **Onboard** button opens an inline setup on the production desk. A user can 
 
 ## Try it
 
-Choose **Onboard**, upload the supplied SQL schema, review the mapped tables, name the workspace, and select **Create mock workspace**. Choose **Try sample schema** to exercise the manufacturing path without a file. The sample manifest is in [example-schema.json](src/data/onboarding/example-schema.json).
+Choose **Onboard**, upload the supplied SQL schema, review the mapped tables, name the workspace, and select **Create mock workspace**. Choose **Try sample schema** to exercise the manufacturing path without a file. The sample manifest is in [example-schema.json](../src/data/onboarding/example-schema.json).
 
 The matcher checks recognized table names and required columns. It does not infer arbitrary ERP relationships or read original rows. The JSON manifest accepts a `tables` array containing objects with `name` and `columns`, where columns are names or objects with a `name` field. Unsupported exports can be represented using the supported manifest names.
 
