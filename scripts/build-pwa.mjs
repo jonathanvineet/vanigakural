@@ -34,6 +34,7 @@ async function generateWorker() {
   const dashboardAssets = [
     "/dashboard-flower.webp",
     "/production-hall.webp",
+    "/landing/desk-at-risk.webp",
     "/fonts/dm-serif-text-400-latin.woff2",
     "/fonts/dm-serif-text-400-latin-ext.woff2",
   ];

@@ -6,7 +6,7 @@ import { todayIso } from "@/data/clock";
 import { addDays } from "@/engine/dates";
 import { VoiceController } from "@/voice/controller";
 import { speechChunks } from "@/voice/speech";
-import { COPY, readingScript, SPEECH_MODES, type Phrase } from "./copy";
+import { COPY, REAL_REPLIES, readingScript, SPEECH_MODES, type Phrase } from "./copy";
 
 async function run(phrase: Phrase) {
   const store = new AppStore(new MemoryRepository(createPrecastSeed));
@@ -54,6 +54,37 @@ describe("every landing-page phrase does what the page says", () => {
       });
     }
   }
+});
+
+describe("text the page quotes is what the app really says", () => {
+  it("Tamil readback", async () => {
+    const store = new AppStore(new MemoryRepository(createPrecastSeed));
+    const c = new VoiceController(store, undefined, "staff");
+    c.setReplyLanguage("ta");
+    await c.submit("50 கிலோ சிமெண்ட் வந்தது", { engine: "typed" });
+    expect(c.getSnapshot().reply).toBe(REAL_REPLIES.taReadback);
+  });
+  for (const lang of ["en", "ta", "hi"] as const) {
+    it(`risk reply after the cement delay (${lang})`, async () => {
+      const store = new AppStore(new MemoryRepository(createPrecastSeed));
+      const c = new VoiceController(store, undefined, "owner");
+      c.setReplyLanguage(lang);
+      await c.submit("Bay Cement Supply cement will arrive three days late", { engine: "typed" });
+      expect(c.getSnapshot().reply?.startsWith(REAL_REPLIES.risk[lang])).toBe(true);
+    });
+  }
+  it("Option A buys the 5,040 kg shortfall and brings both orders back on time", () => {
+    const store = new AppStore(new MemoryRepository(createPrecastSeed));
+    return (async () => {
+      const c = new VoiceController(store, undefined, "owner");
+      await c.submit("Bay Cement Supply cement will arrive three days late", { engine: "typed" });
+      expect(store.risk().warning_lead_days).toBe(4);
+      const a = store.recoveryOptions().find((o) => o.id === "A")!;
+      expect(a.title).toMatch(/5040|5,040/);
+      expect(a.unverified_supplier).toBe(true);
+      expect(a.result.at_risk_order_ids).toEqual([]);
+    })();
+  });
 });
 
 describe("landing copy", () => {

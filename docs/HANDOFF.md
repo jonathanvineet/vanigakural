@@ -2,12 +2,13 @@
 
 ## Landing page (30 Nov 2026)
 
-`/` is now a landing page; the production dashboard is at `/desk` (installed app starts there). The page covers what SupplyGuard is, why it needs Wispr Flow, and verified example phrases in English, Tamil, Hindi, Tanglish and Hinglish, each with a Listen button. A page language switch (EN / தமிழ் / हिन्दी, or `?lang=ta|hi`) translates the whole page, and **Read this page aloud** reads it in that language with the device's voices. Colours come from the Scaler × Wispr Flow hackathon page; the layout follows 11x.com.
+`/` is the landing page; the production dashboard is at `/desk` (the installed app starts there). Built with the Inspo MCP from the 11x.com reference (`11x-com`): black banner, sticky nav over a full-bleed photo hero, centred section openers, two tall cards with floating UI chips, feature cards with mini UI, a dark band with scrolling phrase chips and a cream product card (real `/desk` screenshot, four "Why Wispr Flow" tabs), a read-aloud audio player, a pastel results bento, and a CTA card with glass footer. Colours are the Scaler × Wispr Flow hackathon page's own CSS variables.
 
-- Checked in headless Chrome at 1440 px and a true 390 px viewport, in English, Tamil and Hindi. Tamil/Hindi needed looser line-height and no letter-spacing; that is in `src/app/landing.css`.
-- Not checked: actual speech output (headless has no voices). Try Read aloud on a phone with Tamil and Hindi voices installed.
-- Tamil and Hindi copy needs a native speaker's read-through.
-- Restored the fix for the risk summary starting with lowercase "two orders are at risk" (lost in an earlier reset), with a test.
+- Copy is in English, Tamil and Hindi (`?lang=ta|hi` or the switch). **Listen to this page** reads it aloud with the device's voices, ≤35 words per part; each example phrase has its own Listen button.
+- Every example phrase, and every app reply the page quotes, is checked against the real controller in `src/ui/landing/copy.test.ts`.
+- `public/landing/desk-at-risk.webp` is a real capture of `/desk` mid-demo (headless Chrome over CDP).
+- Checked at 1440 px and a 390×844 phone (no horizontal overflow) in English and Hindi, Tamil earlier. Not checked: real speech output (headless has no voices) and a native read of the Tamil/Hindi copy.
+- **If `localhost:3000` still shows the old dashboard at `/`:** the offline service worker from an earlier production run is serving its cached copy. Press the update button in the dashboard's banner, or DevTools → Application → Service workers → Unregister, then reload.
 
 ## PWA (30 Nov 2026)
 
